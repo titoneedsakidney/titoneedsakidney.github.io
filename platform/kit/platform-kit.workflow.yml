@@ -9,6 +9,12 @@ on:
   push:
     branches: [main, master]
 
+# One run per pull request at a time: a push or a title or body edit cancels the older run of the same pull request (item kit-concurrency; 20 of 36 queued runs on the home-ops CI runner
+# were this workflow's, 2026-11-27, because nothing cancelled them). `edited` stays: the check that the body names its work item must re-run when the body is edited.
+concurrency:
+  group: platform-kit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: read

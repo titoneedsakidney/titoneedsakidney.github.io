@@ -630,6 +630,31 @@ def host_invariants(host: dict) -> list[str]:
             for port in rec.get("ports", []):
                 if int(port.split(":")[0]) < 1024:
                     out.append(f"{who}: published port {port} is a privileged host port")
+    influx = host.get("influx") or {}
+    seen_ids, seen_names, seen_paths = set(), set(), set()
+    for b in influx.get("buckets", []):
+        who = f"influx bucket {b.get('id')}"
+        t = b.get("target", {})
+        if b.get("id") in seen_ids or b.get("bucket") in seen_names or t.get("path") in seen_paths:
+            out.append(f"{who}: id, bucket name and target path must each be listed once")
+        seen_ids.add(b.get("id")); seen_names.add(b.get("bucket")); seen_paths.add(t.get("path"))
+        if posixpath.normpath(t.get("path", "")) != t.get("path"):
+            out.append(f"{who}: the token file must be a plain, normalized path")
+        if t.get("owner") != "root" or int(t.get("mode", "0777"), 8) & 0o037 or not int(t.get("mode", "0"), 8) & 0o400:
+            out.append(f"{who}: the token file must be owned by root and be 0640 or tighter (never writable by group, never readable by others)")
+    seen_dirs = set()
+    for d in host.get("state_dirs", []):
+        who = f"state dir {d.get('id')}"
+        if d.get("id") in seen_dirs or d.get("path") in seen_dirs:
+            out.append(f"{who}: id and path must each be listed once")
+        seen_dirs.update({d.get("id"), d.get("path")})
+        mode = int(d.get("mode", "0777"), 8)
+        if mode & 0o1007 or mode & 0o020 or not mode & 0o700:
+            out.append(f"{who}: mode {d.get('mode')} must give others nothing, set no sticky bit and never let the group write")
+        if d.get("owner") == "root" and d.get("group") == "root":
+            out.append(f"{who}: a shared state folder is for a service user, not root alone")
+        if str(d.get("path", "")).startswith("/var/lib/platform-executor") or d.get("path") == "/var/lib/home-ops-svc":
+            out.append(f"{who}: path is reserved")
     for ns in host.get("namespaces", []):
         pv = ns.get("python_venv")
         if pv:
@@ -640,6 +665,21 @@ def host_invariants(host: dict) -> list[str]:
             allowed = [re.sub(r"[-_.]+", "-", a).lower() for a in pv.get("allow", [])]
             if len(set(allowed)) != len(allowed):
                 out.append(f"namespace {ns.get('namespace')}: python_venv.allow lists a package twice after normalizing its name")
+    seen_ds = set()
+    for d in host.get("grafana_datasources", []):
+        who = f"grafana datasource {d.get('id')}"
+        ns = next((n for n in host.get("namespaces", []) if n.get("namespace") == d.get("namespace")), None)
+        if d.get("id") in seen_ds or d.get("name") in seen_ds:
+            out.append(f"{who}: id and name must each be listed once")
+        seen_ds.update({d.get("id"), d.get("name")})
+        if not ns or not ns.get("postgres"):
+            out.append(f"{who}: namespace {d.get('namespace')} has no postgres block")
+        elif not str(d.get("role", "")).startswith(ns["postgres"].get("role_prefix", "\0")):
+            out.append(f"{who}: role {d.get('role')} must start with the namespace's role prefix {ns['postgres'].get('role_prefix')}")
+        if not any(n.get("grafana") for n in host.get("namespaces", [])):
+            out.append(f"{who}: no namespace has a grafana block, so there is nowhere to put it")
+        if any(s in ("pg_catalog", "information_schema") or s.startswith("pg_") for s in d.get("schemas", [])):
+            out.append(f"{who}: a datasource may not name a system schema")
     for ns in host.get("namespaces", []):
         co = ns.get("checkout")
         if co:
