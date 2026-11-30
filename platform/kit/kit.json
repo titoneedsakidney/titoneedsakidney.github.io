@@ -20,7 +20,7 @@
   "incident.schema.json": "a2cfa797ff75efdb8eb890813fc94cf581cea67f06397615c1f5794f08ae2d7c",
   "incidents.py": "1107f5e1315bcdb6afcb3ca9b9506a86423ee7f0c1601e20f1c1e195eb976ffd",
   "no_hosted_runners.py": "c1d34e9db0eb2762cd1d26a5dd8056a4295723e2d5b1a3b7fff0dc02ddfcb4df",
-  "platform-kit.workflow.yml": "b917192cda5bd217b4880d344878b12580d6a5b482d297dbc3f4729be2ff32b4",
+  "platform-kit.workflow.yml": "0a5f8613445d8910f6157151b45953020aefdba473698b6b115ff082a6a4089d",
   "reason.py": "7ebee052a60eb93d666761c4376552543651f95a8ca672aaae03bb82b74f291e",
   "reason_codes.json": "a1247eb9928cebb8dcaa2a182e3915378729d8b90071fee60313d9a96d775d41",
   "roles.json": "c4fa593ae8f926d4822ff5f128af08479e10fee77c657c9f5a9e2812941b2327",
@@ -29,12 +29,12 @@
   "test_kit.py": "ac7cfe49834e99afcfc8cae31fd93b45fa361257e5ffed5a530ece220b8a3477",
   "unit_lint_check.py": "fa4f6848f60bdf875b1aae7e413daa8496edd615c038ddc78df260a7daf5ddf9",
   "unit_lint_rules.json": "d9ae3e9a1b744cdbbc152a3863cadf37077568409c93a02122df3137fad34fb4",
-  "validate.py": "5d4b466b506c15f4dfb4c318d123faf0223ff3f988d5cd51ff65785ffc63d3b5",
+  "validate.py": "7bf13187f2f32e14c4d6f78bae2f87f53d62cfcf6c0ffbb5e1254c5841397035",
   "work-item.schema.json": "636098e9078ca4ff6c33911c5cdc825dc9c063caf10a331b02f1da8f1486d517",
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
   "work_items.py": "da3b050138aa52be1e924718450f8246e6b5f6fd508161f158c349c63c80a965"
  },
- "kit_version": "3c5da2030d83",
+ "kit_version": "c56decae1182",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }
