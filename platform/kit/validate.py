@@ -665,6 +665,14 @@ def host_invariants(host: dict) -> list[str]:
             allowed = [re.sub(r"[-_.]+", "-", a).lower() for a in pv.get("allow", [])]
             if len(set(allowed)) != len(allowed):
                 out.append(f"namespace {ns.get('namespace')}: python_venv.allow lists a package twice after normalizing its name")
+    seen_net = set()
+    protected_containers = {"pihole"}
+    for a in host.get("network_attachments", []):
+        if a.get("id") in seen_net:
+            out.append(f"network attachment {a.get('id')}: listed more than once")
+        seen_net.add(a.get("id"))
+        if a.get("container") in protected_containers:
+            out.append(f"network attachment {a.get('id')}: {a.get('container')} is a protected container")
     seen_ds = set()
     for d in host.get("grafana_datasources", []):
         who = f"grafana datasource {d.get('id')}"
