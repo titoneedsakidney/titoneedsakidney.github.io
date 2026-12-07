@@ -240,10 +240,12 @@
       "allowed_paths": [
         "book.html",
         "es/book.html",
-        "platform/work-items.json"
+        "platform/work-items.json",
+        "tests/test_book_availability.py"
       ],
       "tests_to_run": [
-        "python3 scripts/check_site_integrity.py"
+        "python3 scripts/check_site_integrity.py",
+        "python3 -m unittest discover -s tests -p 'test_book_availability.py'"
       ],
       "role": "builder",
       "worker_kind": "page-integration",
