@@ -18,13 +18,14 @@ class BookAvailabilityTests(unittest.TestCase):
             "Smashwords",
             "Tolino",
             "Vivlio (for sale and library)",
-            "BorrowBox, OverDrive, or Vivlio",
+            "BorrowBox",
+            "OverDrive",
+            "cloudLibrary",
         ):
             with self.subTest(channel=channel):
                 self.assertIn(channel, text)
 
         self.assertNotIn("Hoopla", text)
-        self.assertNotIn("cloudLibrary", text)
 
     def test_spanish_page_lists_only_verified_published_channels(self):
         text = (ROOT / "es/book.html").read_text(encoding="utf-8")
@@ -46,15 +47,24 @@ class BookAvailabilityTests(unittest.TestCase):
 
         self.assertNotIn("Hoopla", text)
 
-    def test_pages_explain_why_unverified_direct_listing_urls_are_omitted(self):
-        self.assertIn(
-            "Individual retailer and library-catalog links are added only after the exact edition page",
-            (ROOT / "book.html").read_text(encoding="utf-8"),
-        )
-        self.assertIn(
-            "Los enlaces a tiendas individuales y catálogos de bibliotecas se agregarán solo después",
-            (ROOT / "es/book.html").read_text(encoding="utf-8"),
-        )
+    def test_author_confirmed_library_catalog_links_in_both_languages(self):
+        for path in ("book.html", "es/book.html"):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertIn('href="https://catalog.willingboro.org/cgi-bin/koha/opac-detail.pl?biblionumber=104378"', text)
+                self.assertIn('href="https://ebook.yourcloudlibrary.com/library/PalmBeachCountyLibrarySystem/search?query=tito%20needs%20a%20kidney"', text)
+                self.assertIn("Willingboro Public Library", text)
+                self.assertIn("Palm Beach County Library System", text)
+
+    def test_library_confirmation_and_publisher_dates_are_separate(self):
+        en = (ROOT / "book.html").read_text(encoding="utf-8")
+        es = (ROOT / "es/book.html").read_text(encoding="utf-8")
+        self.assertIn("December 7, 2026", en)
+        self.assertIn("September 4, 2026", en)
+        self.assertIn("7 de diciembre de 2026", es)
+        self.assertIn("4 de septiembre de 2026", es)
+        self.assertIn("no se ha confirmado la disponibilidad de la edición en español", es)
+        self.assertIn("English ebook:", en)
 
 
 if __name__ == "__main__":
