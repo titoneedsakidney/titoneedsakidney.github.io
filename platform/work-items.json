@@ -219,6 +219,41 @@
         "Evidence should distinguish checks passed, PR merged, deployment attempted, deployed, and live accepted. A checked resource placement is not an organizational endorsement."
       ],
       "headless_why": "Official source and privately confirmed preferred destination checks require an interactive investigator; do not invent support or publication evidence."
+    },
+    {
+      "id": "site-book-library-catalog-links",
+      "title": "Publish author-confirmed library catalog links",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 100,
+      "kind": "enable",
+      "depends_on": [],
+      "goal": "Add Palm Beach and Willingboro catalog links to both book pages without overstating Spanish holdings",
+      "check": {
+        "test": "python3 scripts/check_site_integrity.py"
+      },
+      "acceptance": "Both pages contain both author-supplied exact URLs, distinguish ebook search from catalog record, do not claim Spanish holdings, and retain publisher-channel reconciliation date; CI and public deployment verified before done.",
+      "files_to_read": [
+        "book.html",
+        "es/book.html"
+      ],
+      "allowed_paths": [
+        "book.html",
+        "es/book.html",
+        "platform/work-items.json"
+      ],
+      "tests_to_run": [
+        "python3 scripts/check_site_integrity.py"
+      ],
+      "role": "builder",
+      "worker_kind": "page-integration",
+      "headless_safe": true,
+      "next_step": "Review focused PR, run static-site CI, merge through approved release lane and verify live pages.",
+      "notes": [
+        "2026-12-07: Tito supplied both public catalog links and explicitly requested website publication. Palm Beach is an English-title cloudLibrary search; Willingboro is a direct Koha record. Agent web access to both was blocked; rely on author's confirmation, do not assert independently verified format or Spanish holdings.",
+        "https://ebook.yourcloudlibrary.com/library/PalmBeachCountyLibrarySystem/search?query=tito%20needs%20a%20kidney",
+        "https://catalog.willingboro.org/cgi-bin/koha/opac-detail.pl?biblionumber=104378"
+      ]
     }
   ]
 }
