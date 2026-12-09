@@ -553,6 +553,20 @@ def host_invariants(host: dict) -> list[str]:
     out: list[str] = []
     owner = host.get("owner_user")
     callers = host.get("callers", [])
+    for entry in host.get("backup_sets", []):
+        wanted, other = ("container", "paths") if entry.get("kind") == "postgres" else ("paths", "container")
+        if not entry.get(wanted) or entry.get(other):
+            out.append(f"backup set {entry.get('id')}: a {entry.get('kind')} set needs {wanted} and nothing of the other kind")
+        for path in entry.get("paths", []):
+            if ".." in path.split("/") or path.rstrip("/") in ("/etc", "/var/lib", "/srv/data") or path in ("/etc/shadow", "/etc/gshadow") or path.startswith(("/etc/sudoers", "/etc/ssh")):
+                out.append(f"backup set {entry.get('id')}: {path} is not a place a set may copy")
+    sets = {e.get("id"): e.get("kind") for e in host.get("backup_sets", [])}
+    for test in host.get("load_tests", []):
+        if test.get("kind") == "postgres":
+            if sets.get(test.get("set")) != "postgres" or test.get("path") or test.get("container"):
+                out.append(f"load test {test.get('id')}: a postgres test names a postgres backup set and nothing else")
+        elif not test.get("path") or not test.get("container") or test.get("set") or ".." in str(test.get("path")).split("/"):
+            out.append(f"load test {test.get('id')}: an influxdb test names its live container and a folder under backups/loadtest")
     caller_users = [c.get("user") for c in callers]
     names = [n.get("namespace") for n in host.get("namespaces", [])]
     repos = [n.get("repository") for n in host.get("namespaces", [])]
@@ -624,6 +638,9 @@ def host_invariants(host: dict) -> list[str]:
                     out.append(f"{who}: mount source {src} must be under {home} or {base}")
                 if posixpath.normpath(dst) != dst or dst == "/" or dst.split("/")[1] in ("proc", "sys", "dev", "run", "etc", "boot", "root"):
                     out.append(f"{who}: mount destination {dst} is not allowed")
+            for dst in rec.get("keep_volumes", []):  # the container's own volume, re-attached by name: no host path, so a config folder is fine
+                if posixpath.normpath(dst) != dst or dst == "/" or dst.split("/")[1] in ("proc", "sys", "dev", "run", "boot", "root") or dst == "/etc":
+                    out.append(f"{who}: keep_volumes destination {dst} is not allowed")
             for key in rec.get("env", {}):
                 if not re.fullmatch(r"[A-Z][A-Z0-9_]{2,63}", key):
                     out.append(f"{who}: environment name {key} is not an upper-case variable name")
@@ -631,6 +648,10 @@ def host_invariants(host: dict) -> list[str]:
                 if int(port.split(":")[0]) < 1024:
                     out.append(f"{who}: published port {port} is a privileged host port")
     influx = host.get("influx") or {}
+    for purge in influx.get("purges", []):
+        who = f"influx purge {purge.get('id')}"
+        if not str(purge.get("readings_since")) < str(purge.get("before")):
+            out.append(f"{who}: readings_since must be earlier than before")
     seen_ids, seen_names, seen_paths = set(), set(), set()
     for b in influx.get("buckets", []):
         who = f"influx bucket {b.get('id')}"
