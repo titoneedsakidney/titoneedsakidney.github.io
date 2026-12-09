@@ -29,12 +29,12 @@
   "test_kit.py": "ac7cfe49834e99afcfc8cae31fd93b45fa361257e5ffed5a530ece220b8a3477",
   "unit_lint_check.py": "fa4f6848f60bdf875b1aae7e413daa8496edd615c038ddc78df260a7daf5ddf9",
   "unit_lint_rules.json": "d9ae3e9a1b744cdbbc152a3863cadf37077568409c93a02122df3137fad34fb4",
-  "validate.py": "618b712f031a4f677132ed9c9b5e5f032d58e7a2beb182bb2bd36621de16bd94",
+  "validate.py": "7e812662e03b6f9e7e44c41876b230fad02fa1771d3ff1402d228f38656f49be",
   "work-item.schema.json": "636098e9078ca4ff6c33911c5cdc825dc9c063caf10a331b02f1da8f1486d517",
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
   "work_items.py": "da3b050138aa52be1e924718450f8246e6b5f6fd508161f158c349c63c80a965"
  },
- "kit_version": "2ee3baf0b93e",
+ "kit_version": "e6bced316d48",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }
