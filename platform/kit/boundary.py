@@ -26,7 +26,7 @@ def rules() -> list:
     out = list(json.loads((HERE / "boundaries.json").read_text())["rules"])
     if LOCAL.is_file() and LOCAL.resolve() != (HERE / "boundaries.json").resolve():
         try:
-            out += [r for r in json.loads(LOCAL.read_text()).get("rules", []) if isinstance(r, dict) and r.get("id")]
+            out += [{k: v for k, v in r.items() if k != "path_exceptions"} for r in json.loads(LOCAL.read_text()).get("rules", []) if isinstance(r, dict) and r.get("id")]
         except ValueError:
             out.append({"id": "local-list-unreadable", "what": "platform/boundaries.json is not valid JSON", "paths": ["*"], "added_lines": []})
     return out
@@ -49,11 +49,16 @@ def parse_diff(text: str) -> dict:
     return files
 
 
+def excepted(path: str, pattern: str, rule: dict) -> bool:
+    """True when the platform's list says this one name pattern does not count for this exact path. A repository's own list cannot say so."""
+    return any(e.get("pattern") == pattern and re.fullmatch(e.get("unless") or "(?!)", path) for e in rule.get("path_exceptions", []))
+
+
 def hits(files: dict, rule_list: list | None = None) -> list:
     out = []
     for rule in rules() if rule_list is None else rule_list:
         for path, added in sorted(files.items()):
-            if any(fnmatch.fnmatch(path, pattern) for pattern in rule.get("paths", [])):
+            if any(fnmatch.fnmatch(path, pattern) and not excepted(path, pattern, rule) for pattern in rule.get("paths", [])):
                 out.append({"rule": rule["id"], "path": path, "why": "path is on the boundary list"})
                 continue
             for pattern in rule.get("added_lines", []):

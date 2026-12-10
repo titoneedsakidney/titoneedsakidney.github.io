@@ -7,6 +7,9 @@ Three parts, one file, stdlib only, every hook path fails open:
                        ('answer'), else put it in the Foyer ('card'). A typed answer from Tito also closes it ('answer').
   sweep (hourly timer) a question still open after --hours (default 6) becomes a Foyer card without anyone's help: a loop that stopped cannot strand it.
 
+A question that only asks him to approve a pull request is never recorded or carded: the Foyer's approval card is that ask (Tito, 2026-12-08: "stop sending
+me silly approvals"). The sweep also retires a card whose named pull request was merged or closed after it was asked.
+
 The record answers first (lead autonomy charter, docs/decisions/2026-11-25-lead-autonomy-charter.json, rule 1: a question the record answers is not
 asked). Before a question becomes a card, the sweep looks it up in the decision records (status in force, the decision text and the charter answers)
 and the standing facts; a clear match closes the question as answered by the record and the next turn in that project is shown the answer. A weaker
@@ -38,6 +41,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -54,6 +58,11 @@ RECENT_DAYS = 3
 DEFAULT_DAYS = 7
 OPTIONS_LINE = re.compile(r"^\s*(?:\*\*)?(?:options|answers)(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
 DEFAULT_LINE = re.compile(r"^\s*(?:\*\*)?default(?:\*\*)?\s*:\s*(.+?)\s*$", re.I)
+APPROVE_ASK = re.compile(r"^(?:[\w -]{0,30}[,:]\s*)?(?:(?:will|can|could|would) you |are you going to |do you |please )?(?:please )?approv(?:e|al)\b", re.I)
+PR_NAMED = re.compile(r"github\.com/(?P<url_repo>[\w.-]+/[\w.-]+)/pull/(?P<url_n>\d+)|(?P<slug>[\w.-]+/[\w.-]+)#(?P<slug_n>\d+)"
+                      r"|(?:(?P<word>platform|home-ops|research|personal-cfo|signal-ops|wardrobe-ops|football-ops)\s+)?(?:PR|pull request)\s*#?(?P<n>\d+)", re.I)
+OWNER = "titoneedsakidney"
+REPO_WORDS = {"platform": "automationpc-platform", "research": "TitoNeedsAKidney.Research"}
 # Words that mark the asks that stay Tito's (charter q5/q6): money, sign-ins, access. A guard on the default, never the rule.
 NO_DEFAULT = re.compile(r"(\$\s?\d|\b(?:buy|buying|purchase|pay|paying|spend|price|cost|credential|password|passcode|sign[- ]?in|log[- ]?in|token|api key|grant access|private data|statement)s?\b)", re.I)
 STOP_WORDS = set("""the a an and or of to in on for is it its this that these those with be we i you he she they do does did should shall would could can may
@@ -123,6 +132,89 @@ def final_question(text: str) -> str:
         return ""
     last = " ".join(paras[-1].split())
     return last[-MAX_Q:] if last.endswith("?") else ""
+
+
+def only_asks_approval(question: str) -> bool:
+    """True when the question sentence is 'approve <a pull request> ...?': that ask already has the Foyer's approval card."""
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", (question or "").strip()) if s]
+    last = re.sub(r"[*_`\[\]]|\(https?://[^)\s]+\)", "", sentences[-1]) if sentences else ""
+    return bool(APPROVE_ASK.match(last)) and bool(re.search(r"\b(?:PR|pull request)\b|#\d+|/pull/\d+", sentences[-1], re.I))
+
+
+def project_repo(project: str) -> str:
+    """owner/name of the project folder's GitHub origin, or ''."""
+    if not project:
+        return ""
+    try:
+        url = subprocess.run(["git", "-C", project, "config", "--get", "remote.origin.url"], capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", url)
+    return m.group(1) if m else ""
+
+
+def named_prs(question: str, project: str = "") -> list[tuple[str, int]] | None:
+    """The pull requests a question names, as (owner/name, number). None when one is named and its repository cannot be told."""
+    found = set()
+    # links and owner/name#N first, so a bare "PR 7" beside its own link is already placed
+    for m in sorted(PR_NAMED.finditer(question or ""), key=lambda m: m["n"] is not None):
+        if m["url_repo"]:
+            found.add((m["url_repo"], int(m["url_n"])))
+        elif m["slug"]:
+            found.add((m["slug"], int(m["slug_n"])))
+        else:
+            word = (m["word"] or "").lower()
+            repo = f"{OWNER}/{REPO_WORDS.get(word, word)}" if word else project_repo(project)
+            if not repo:
+                if any(number == int(m["n"]) for _, number in found):
+                    continue          # already named with its repository, in a link
+                return None
+            found.add((repo, int(m["n"])))
+    return sorted(found)
+
+
+def pr_closed_at(repo: str, number: int) -> float | None:
+    """When the pull request was merged or closed; None while it is open or when GitHub cannot be asked."""
+    env = dict(os.environ)
+    agent = Path.home() / ".config" / "gh-agent"
+    if agent.is_dir():
+        env.setdefault("GH_CONFIG_DIR", str(agent))
+    try:
+        done = subprocess.run(["gh", "pr", "view", str(number), "-R", repo, "--json", "closedAt"], capture_output=True, text=True, timeout=30, env=env)
+        at = json.loads(done.stdout).get("closedAt") if done.returncode == 0 else None
+        return dt.datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp() if at else None
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return None
+
+
+def retire_closed_prs(closed_at=None) -> list[str]:
+    """Archive every unanswered card whose named pull requests were all merged or closed after it was asked. A pull request already closed when the
+    question was asked is its background, not its subject. Returns the ids retired."""
+    closed_at = closed_at or pr_closed_at
+    retired = []
+    try:
+        names = sorted(os.listdir(CARDS))
+    except OSError:
+        return retired
+    known = rows()
+    for name in names:
+        if not name.endswith(".json") or name.endswith(".answer.json"):
+            continue
+        i = name[: -len(".json")]
+        try:
+            data = json.loads((CARDS / name).read_text(encoding="utf-8"))
+            asked = dt.datetime.fromisoformat(str(data["asked_at"]).replace("Z", "+00:00")).timestamp()
+            prs = named_prs(str(data["question"]), str(data.get("project", "")))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if not prs or (CARDS / f"{i}.answer.json").exists():
+            continue
+        if all((closed_at(repo, number) or 0) > asked for repo, number in prs):
+            if i in known:
+                write({**known[i], "state": "answered", "answered_at": now(), "by": "record", "note": "its pull request was merged or closed"})
+            archive(i)
+            retired.append(i)
+    return retired
 
 
 def qid(project: str, question: str) -> str:
@@ -266,7 +358,7 @@ def on_stop(call: dict) -> None:
     from hook_stop_wording_lint import last_assistant_text
     reply = last_assistant_text(call.get("transcript_path"))
     q = final_question(reply)
-    if not q:
+    if not q or only_asks_approval(q):
         return
     _, options, default = split_trailer(reply)
     project = str(call.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or "")
@@ -393,11 +485,19 @@ def cmd_answer(a) -> int:
     return 0
 
 
+def close_as_approval(r: dict) -> None:
+    write({**r, "state": "answered", "answered_at": now(), "by": "record", "note": "only asks to approve a pull request: the approval card is the ask"})
+
+
 def cmd_card(a) -> int:
     r = rows().get(a.id)
     if not r:
         print("unknown id", file=sys.stderr)
         return 1
+    if only_asks_approval(r.get("question", "")):
+        close_as_approval(r)
+        print("no card: the pull request's approval card is the ask")
+        return 0
     if a.option:
         r = {**r, "options": [o.strip()[:90] for o in a.option if o.strip()][:5]}
         if len(r["options"]) < 2 or len({o.lower() for o in r["options"]}) != len(r["options"]):
@@ -422,14 +522,17 @@ def cmd_sweep(a) -> int:
     root = records_root()
     by_record = take_record_answers(None, root)
     n = 0
+    retired = retire_closed_prs()
     for r in open_rows():
-        if now() - r["at"] >= a.hours * 3600:
+        if only_asks_approval(r.get("question", "")):
+            close_as_approval(r)
+        elif now() - r["at"] >= a.hours * 3600:
             m = record_answer(r.get("question", ""), root)
             if m:
                 r = {**r, "record_hint": {"source": m["source"], "text": m["text"]}}
             card(r, f"Still open after {a.hours:g} hours; asked in a chat Tito does not read.")
             n += 1
-    print(json.dumps({"carded": n, "answered": len(closed), "by_record": len(by_record), "defaults_taken": len(defaults)}))
+    print(json.dumps({"carded": n, "answered": len(closed), "by_record": len(by_record), "defaults_taken": len(defaults), "retired": len(retired)}))
     return 0
 
 

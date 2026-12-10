@@ -62,6 +62,13 @@
     "*/credentials/*",
     "*service-account*.json",
     "*token*.json"
+   ],
+   "path_exceptions": [
+    {
+     "pattern": "*token*.json",
+     "unless": "docs/data/stores/[a-z0-9_-]+\\.json",
+     "why": "A platform store declaration describes a store and holds no secret; its name can contain the word token (platform 4921). Content patterns still apply."
+    }
    ]
   },
   {
