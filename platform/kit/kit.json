@@ -1,7 +1,7 @@
 {
  "files": {
   "LEAD_BRIEF_TEMPLATE.md": "2505d03a2e82215ea76bbfd9c5e5437a0131290dbea43552f70cdac9d89f76bf",
-  "README.md": "1d94280ce5543b6404aa7fbf74144fa6c74bc8167cacf15f3954e23449b9716d",
+  "README.md": "c344f2b0011d98d5ff0271947426ddeae8de114b7a1c7c5cac7000ded481ba27",
   "WORKER_RULES.md": "8e600a6291686c9520cf30751f8cdc3c9d2faf520a361de14061cef78b6da630",
   "boundaries.json": "c3d55a1848575088381f21dd79d36a874256376f98a7fa888b66e765f453bd80",
   "boundary.py": "9527a0bce2bc9070c0b82036cd0ba7601422694d7bb0f8c3b814ea9eac704347",
@@ -32,9 +32,9 @@
   "validate.py": "7e812662e03b6f9e7e44c41876b230fad02fa1771d3ff1402d228f38656f49be",
   "work-item.schema.json": "636098e9078ca4ff6c33911c5cdc825dc9c063caf10a331b02f1da8f1486d517",
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
-  "work_items.py": "da3b050138aa52be1e924718450f8246e6b5f6fd508161f158c349c63c80a965"
+  "work_items.py": "2e3a4932a9b291d93dde1ae8d3308fee78c88fbac0f3f57d3271166f7ba272b3"
  },
- "kit_version": "348c485b21ff",
+ "kit_version": "064a65cba6fc",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }

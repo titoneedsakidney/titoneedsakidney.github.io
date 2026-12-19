@@ -5,8 +5,11 @@
   python3 platform/kit/work_items.py next [N]     the next N open items nobody waits on, by priority (JSON)
   python3 platform/kit/work_items.py replies      the owner's replies to this repo's items, from the Needs you page (JSON; empty if the hub is unreachable)
 A reply is information for the item's worker, not authority: executor anchors, installers and money still need the owner's GitHub approval.
+A file with a top-level "projection" object is written by the platform from the one master list (inventory/backlog.json in automationpc-platform):
+`check` fails when its items were edited here (the digest no longer matches), because the item has to change in the master.
 Stdlib only. The format is described by work-item.schema.json next to this file.
 """
+import hashlib
 import json
 import re
 import sys
@@ -20,10 +23,26 @@ DUE = re.compile(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]\Z")
 STATUS, OWNER, WAITING = {"todo", "active", "done", "dropped"}, {"agent", "tito"}, {"owner", "item", "time", "install", "session"}
 
 
+def items_digest(items: list) -> str:
+    """sha256 of the items as canonical JSON; the platform writes it into a projection's stamp and `check` recomputes it."""
+    return hashlib.sha256(json.dumps(items, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def projection_problems(data: dict) -> list[str]:
+    stamp = data.get("projection")
+    if stamp is None:
+        return []
+    if not isinstance(stamp, dict) or not isinstance(stamp.get("of"), str) or not isinstance(stamp.get("items_sha256"), str):
+        return ["projection must be an object with `of` (the master list) and `items_sha256`"]
+    if stamp["items_sha256"] != items_digest(data.get("items", [])):
+        return [f"platform/work-items.json is a projection of {stamp['of']}: the items were edited here; change the item in the master and let the platform write this file"]
+    return []
+
+
 def problems(data) -> list[str]:
     if not isinstance(data, dict) or data.get("schema") != "platform-work-items-v1" or not isinstance(data.get("items"), list):
         return ["file must be {\"schema\": \"platform-work-items-v1\", \"items\": [...]}"]
-    out, ids = [], set()
+    out, ids = list(projection_problems(data)), set()
     items = data["items"]
     for item in items:
         i = item.get("id") if isinstance(item, dict) else None

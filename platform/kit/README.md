@@ -9,6 +9,7 @@ What it gives a worker in THIS repo, with no setup:
 |---|---|
 | Say why something failed or was refused, in a form a machine can read | `python3 platform/kit/reason.py CODE "detail"` (codes: `reason_codes.json`) |
 | Track work in the common format | `platform/work-items.json` (format: `work-item.schema.json`), check with `python3 platform/kit/work_items.py check` |
+| A list the platform writes | a `projection` object at the top of `platform/work-items.json` means the items live in the platform master (`inventory/backlog.json`, items with `target_repo` = this repo); edit them there, the kit sync rewrites this file, and `check` fails a hand edit |
 | Pick the next item | `python3 platform/kit/work_items.py next` (this repo) or, from a platform checkout, `python3 tools/backlog.py next --portfolio` (every repo) |
 | Give a builder job what it needs | optional item fields `allowed_paths`, `files_to_read`, `tests_to_run`, `rung_hint` (format: `work-item.schema.json`) |
 | Know what a worker of a given kind may do | `python3 platform/kit/roles.py list` / `card ROLE` (shared cards in `roles.json`; product roles in roles.json inside this repo's platform folder, when it has one) |
