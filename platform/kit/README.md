@@ -24,3 +24,5 @@ What it gives a worker in THIS repo, with no setup:
 ## Shipping
 
 From a platform checkout: `tools/ship_pr.sh <this-repo-worktree> "title" <item-id> "what and why"` commits, pushes, opens the PR with the `item:` line, waits for checks and merges only when every check passes. The item id must exist in this repo's `platform/work-items.json` or the platform backlog. Deploy by default: a merged green change deploys by itself; nothing waits for the owner except the approval class in destructive-actions.json in the platform repo's governance folder.
+
+`learner_core.py` (test: `test_learner_core.py`): find recurring things, give each a persistent id, name it from the owner or from evidence. The caller supplies the value field, the description and every threshold; first user is Home Ops `analysis/energy/learner.py`.
