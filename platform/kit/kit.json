@@ -1,7 +1,7 @@
 {
  "files": {
   "LEAD_BRIEF_TEMPLATE.md": "2505d03a2e82215ea76bbfd9c5e5437a0131290dbea43552f70cdac9d89f76bf",
-  "README.md": "c344f2b0011d98d5ff0271947426ddeae8de114b7a1c7c5cac7000ded481ba27",
+  "README.md": "d79ce01b88cd3561947986f9a75cf858d35b3f2129c3e2d25d58153d7063d82c",
   "WORKER_RULES.md": "8e600a6291686c9520cf30751f8cdc3c9d2faf520a361de14061cef78b6da630",
   "boundaries.json": "c3d55a1848575088381f21dd79d36a874256376f98a7fa888b66e765f453bd80",
   "boundary.py": "9527a0bce2bc9070c0b82036cd0ba7601422694d7bb0f8c3b814ea9eac704347",
@@ -13,12 +13,13 @@
   "hook_fact_phrases.json": "8fed7748a8d729907c1aad2c6aefb03a7ed1f147068458b7c6a41c8923e407d0",
   "hook_guards.json": "d4d5317c7e3ee9ccfb95a1c1bf38e266e4cf62a5c0d69eac41f4ba427766c690",
   "hook_pre_tool_guard.py": "4259023101ab7078096208de5ba0e0e1fe59296bdb06768a4853ed7a71e62bca",
-  "hook_question_ledger.py": "4f2410000d75cdd86c17d8877a683254e3e6ea7b2a0a80a692f1b68c5e88bffd",
+  "hook_question_ledger.py": "fff859db2463ef269f154e12c3356b966c10fa99e4648397541643e22a944302",
   "hook_session_start.py": "589ce2d04e6307c4df990c7d2d76eb7ef8e247220a02a455657555bf04aa90f9",
   "hook_stop_wording_lint.py": "94204aa176d8c1735e93884ef5bc906e6ef99f1b6420117d28db8b82183b4b06",
   "hook_wording.json": "8e2bf00fab066a2e2b9db6886281fc49088ad37ef8eaa1f8c8ed669184e7148b",
   "incident.schema.json": "a2cfa797ff75efdb8eb890813fc94cf581cea67f06397615c1f5794f08ae2d7c",
   "incidents.py": "1107f5e1315bcdb6afcb3ca9b9506a86423ee7f0c1601e20f1c1e195eb976ffd",
+  "learner_core.py": "6d2c445da918dcc9337f821831462a9d27f0be10987144eeee714ab54ff1fd92",
   "no_hosted_runners.py": "c1d34e9db0eb2762cd1d26a5dd8056a4295723e2d5b1a3b7fff0dc02ddfcb4df",
   "platform-kit.workflow.yml": "0a5f8613445d8910f6157151b45953020aefdba473698b6b115ff082a6a4089d",
   "reason.py": "7ebee052a60eb93d666761c4376552543651f95a8ca672aaae03bb82b74f291e",
@@ -27,6 +28,7 @@
   "roles.py": "370db6a60f1c8b5ab1caf994bd38feb88042bf2ba10c8cf2c817e5d0f478c025",
   "rules_check.py": "fa39e1df51d4b1815c876753a26f5fc6f7ed09fce1bb1e9ca91c2b705de5fde0",
   "test_kit.py": "ac7cfe49834e99afcfc8cae31fd93b45fa361257e5ffed5a530ece220b8a3477",
+  "test_learner_core.py": "47ef8591ee0710221f82073d2900853afc73ad102612518a3d42d4fc707155ca",
   "unit_lint_check.py": "fa4f6848f60bdf875b1aae7e413daa8496edd615c038ddc78df260a7daf5ddf9",
   "unit_lint_rules.json": "d9ae3e9a1b744cdbbc152a3863cadf37077568409c93a02122df3137fad34fb4",
   "validate.py": "7e812662e03b6f9e7e44c41876b230fad02fa1771d3ff1402d228f38656f49be",
@@ -34,7 +36,7 @@
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
   "work_items.py": "2e3a4932a9b291d93dde1ae8d3308fee78c88fbac0f3f57d3271166f7ba272b3"
  },
- "kit_version": "064a65cba6fc",
+ "kit_version": "6993a80d60cb",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }
