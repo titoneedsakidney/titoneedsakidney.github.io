@@ -256,6 +256,45 @@
         "https://ebook.yourcloudlibrary.com/library/PalmBeachCountyLibrarySystem/search?query=tito%20needs%20a%20kidney",
         "https://catalog.willingboro.org/cgi-bin/koha/opac-detail.pl?biblionumber=104378"
       ]
+    },
+    {
+      "id": "site-kidney-directory-approved-import",
+      "title": "Stage source-verified resource listings from exact Foyer approvals",
+      "status": "active",
+      "owner": "agent",
+      "priority": 98,
+      "kind": "enable",
+      "depends_on": [
+        "site-kidney-directory-s2"
+      ],
+      "goal": "Prepare validated, idempotent website inventory updates from separately approved resource-listing payloads, without live publishing.",
+      "check": {
+        "test": "python3 -m unittest discover -s tests -p 'test_approved_resource_import.py'"
+      },
+      "acceptance": "Offline fixtures verify exact payload binding, source recency, clean official URLs, duplicate/conflict handling, preservation of excluded records, no private fields in output, and no overwrite or external effects.",
+      "files_to_read": [
+        "data/kidney-resource-placements.json",
+        "scripts/check_resource_data.py",
+        "AGENTS.md"
+      ],
+      "allowed_paths": [
+        "scripts/approved_resource_import.py",
+        "tests/test_approved_resource_import.py",
+        "docs/APPROVED_RESOURCE_IMPORT.md",
+        "platform/work-items.json"
+      ],
+      "tests_to_run": [
+        "python3 -m unittest discover -s tests -p 'test_*resource*.py'",
+        "python3 scripts/check_resource_data.py data/kidney-resource-placements.json"
+      ],
+      "role": "builder",
+      "worker_kind": "additive-function",
+      "headless_safe": true,
+      "next_step": "Review the offline import implementation and fixtures; then coordinate the trusted Book Factory/Foyer reader, live source verification, and existing directory generator/release lane before enabling any publishing.",
+      "notes": [
+        "Owner requested an approval-driven listing automation on 2026-12-21. This item is staging only; public publishing and existing mail approval controls are unchanged.",
+        "The canonical site implementation remains Issue #17 and site-kidney-directory-s1..s5. No private correspondence or card identifiers belong in the public repository."
+      ]
     }
   ]
 }
