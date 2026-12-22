@@ -20,6 +20,23 @@ class KitTests(unittest.TestCase):
         for name, digest in manifest["files"].items():
             self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), digest, f"{name} was edited here; edit the platform's kit/ instead")
 
+    def test_the_learning_gate_names_lanes_and_fails_only_when_turned_on(self):
+        import learning_gate
+        work = {"id": "x-build-page", "title": "Build the page", "status": "todo", "lane": "new-lane"}
+        self.assertEqual(learning_gate.lanes_without_a_rung([work]), ["new-lane"])
+        self.assertEqual(learning_gate.lanes_without_a_rung([work, {**work, "id": "x-baseline", "title": "Baseline for the hourly counts"}]), [])
+        self.assertEqual(learning_gate.lanes_without_a_rung([{**work, "status": "done"}, {**work, "id": "y", "status": "dropped"}]), [])
+        with tempfile.TemporaryDirectory() as d:
+            switch = Path(d) / "learning-gate.json"
+            self.assertFalse(learning_gate.is_on(switch))
+            switch.write_text('{"blocking": true}')
+            self.assertTrue(learning_gate.is_on(switch))
+            switch.write_text("not json")
+            self.assertFalse(learning_gate.is_on(switch))
+            items = Path(d) / "items.json"
+            items.write_text(json.dumps({"schema": "platform-work-items-v1", "items": [work]}))
+            self.assertEqual(learning_gate.main(["check", str(items)]), 1 if learning_gate.is_on() else 0)    # off: names the lane, never fails
+
     def test_reason_codes_are_complete_and_refuse_unknown_ones(self):
         codes = json.loads((HERE / "reason_codes.json").read_text())["codes"]
         for row in codes:
@@ -43,6 +60,12 @@ class KitTests(unittest.TestCase):
     def test_the_repos_work_items_file_is_valid(self):
         data = json.loads((HERE.parent / "work-items.json").read_text())
         self.assertEqual(work_items.problems(data), [])
+
+    def test_the_learning_gate_blocks_when_this_repo_turned_it_on(self):
+        import learning_gate
+        if learning_gate.is_on():
+            data = json.loads((HERE.parent / "work-items.json").read_text())
+            self.assertEqual(learning_gate.lanes_without_a_rung(data["items"]), [], "a lane with open work has no learning-ladder item (add one in the platform master list)")
 
     def test_validator_names_real_problems(self):
         bad = {"schema": "platform-work-items-v1", "items": [

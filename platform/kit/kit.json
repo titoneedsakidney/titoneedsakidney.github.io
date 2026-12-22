@@ -19,7 +19,9 @@
   "hook_wording.json": "8e2bf00fab066a2e2b9db6886281fc49088ad37ef8eaa1f8c8ed669184e7148b",
   "incident.schema.json": "a2cfa797ff75efdb8eb890813fc94cf581cea67f06397615c1f5794f08ae2d7c",
   "incidents.py": "1107f5e1315bcdb6afcb3ca9b9506a86423ee7f0c1601e20f1c1e195eb976ffd",
+  "lane_ladder_rungs.json": "99194554a3e6589fa42458ef8c1cdc71c2283dceef13413785489b4a6479ef61",
   "learner_core.py": "6d2c445da918dcc9337f821831462a9d27f0be10987144eeee714ab54ff1fd92",
+  "learning_gate.py": "a9117bca1a533be6940b75b71754c4eed94e10b3d4613b99eadd5ffc6d6c722f",
   "no_hosted_runners.py": "c1d34e9db0eb2762cd1d26a5dd8056a4295723e2d5b1a3b7fff0dc02ddfcb4df",
   "platform-kit.workflow.yml": "0a5f8613445d8910f6157151b45953020aefdba473698b6b115ff082a6a4089d",
   "reason.py": "7ebee052a60eb93d666761c4376552543651f95a8ca672aaae03bb82b74f291e",
@@ -27,7 +29,7 @@
   "roles.json": "c4fa593ae8f926d4822ff5f128af08479e10fee77c657c9f5a9e2812941b2327",
   "roles.py": "370db6a60f1c8b5ab1caf994bd38feb88042bf2ba10c8cf2c817e5d0f478c025",
   "rules_check.py": "fa39e1df51d4b1815c876753a26f5fc6f7ed09fce1bb1e9ca91c2b705de5fde0",
-  "test_kit.py": "ac7cfe49834e99afcfc8cae31fd93b45fa361257e5ffed5a530ece220b8a3477",
+  "test_kit.py": "753c058032ae20b57dd9713f47c6d939145c51a626d47aa4ba7b999059cbbed5",
   "test_learner_core.py": "47ef8591ee0710221f82073d2900853afc73ad102612518a3d42d4fc707155ca",
   "unit_lint_check.py": "fa4f6848f60bdf875b1aae7e413daa8496edd615c038ddc78df260a7daf5ddf9",
   "unit_lint_rules.json": "d9ae3e9a1b744cdbbc152a3863cadf37077568409c93a02122df3137fad34fb4",
@@ -36,7 +38,7 @@
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
   "work_items.py": "2e3a4932a9b291d93dde1ae8d3308fee78c88fbac0f3f57d3271166f7ba272b3"
  },
- "kit_version": "6993a80d60cb",
+ "kit_version": "a3a235e82d33",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }

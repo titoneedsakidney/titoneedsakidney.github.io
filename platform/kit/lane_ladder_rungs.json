@@ -1,0 +1,11 @@
+{
+  "schema": "lane-ladder-rungs-v1",
+  "note": "Four names from the learning ladder as data, for tools/lane_ladder.py. The full ladder has 13 rungs (docs/handoffs/swarm-playbook-learning-everywhere-2026-11-27.json, the_ladder): baseline is rung 4, anomaly is rung 5, forecast_shadow and scored are rung 6. Rungs are in climbing order; an item counts toward a rung when its id or title matches the rung's pattern (case-insensitive). 'promoted' is also reached by a DONE forecast item whose lane has a DONE scored item. Patterns are matched on ids and titles only, never on private content. Edit a pattern here, not in the script.",
+  "rungs": [
+    {"name": "baseline", "pattern": "baseline|learned normal|typical day|seasonal|adaptive band|expected range|learns? normal"},
+    {"name": "anomaly", "pattern": "anomal|outlier|spike|silent day|departure from|drift detect|flags? when|early warning"},
+    {"name": "forecast_shadow", "pattern": "forecast|predict|shadow|virtual.?sensor|what-?if|projection|regression|stockout|runout|run-out"},
+    {"name": "scored", "pattern": "scored|score (the |each |every )?(forecast|prediction|model)s?|score against|backtest|back-test|error band|accuracy|calibrat|hit rate|replay against"}
+  ],
+  "promoted_rule": "A lane is 'promoted' when it has a done item on the forecast_shadow rung and a done item on the scored rung."
+}
