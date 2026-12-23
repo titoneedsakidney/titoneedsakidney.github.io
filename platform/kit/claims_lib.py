@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -177,17 +178,51 @@ def renew(repo: Path, item: str, worker: str, *, ttl_hours: float = DEFAULT_TTL_
     return claim(repo, item, worker, ttl_hours=ttl_hours, note=existing.get("note"), by=existing.get("claimed_by"), remote=remote, now=now)
 
 
+TAG_CACHE: Path | None = None   # a file the boards name: {tag object id: its first line}. A tag object never changes, so each is read once.
+TAG_READERS = 8
+
+
+def _tag_lines(api, owner: str, repo: str, oids: list[str]) -> dict[str, str]:
+    """{tag object id: the first line of its message}. The Work page asked for 357 tags one by one, twice, every 20 minutes, and ran past its five minutes on
+    21 of 28 runs (2026-12-23). What was read is kept even when a later read fails, so the next run starts from there."""
+    try:
+        kept = json.loads(TAG_CACHE.read_text(encoding="utf-8")) if TAG_CACHE else {}
+        kept = kept if isinstance(kept, dict) else {}
+    except (OSError, ValueError):
+        kept = {}
+    wanted = set(oids)
+    mine = {k: v for k, v in (kept.get(repo) or {}).items() if k in wanted and isinstance(v, str)}
+    failed = None
+
+    def read(oid):
+        lines = (api(f"repos/{owner}/{repo}/git/tags/{oid}").get("message") or "").splitlines()
+        return lines[0] if lines else ""
+
+    with ThreadPoolExecutor(TAG_READERS) as pool:
+        for oid, job in [(o, pool.submit(read, o)) for o in oids if o not in mine]:
+            try:
+                mine[oid] = job.result()
+            except Exception as why:  # noqa: BLE001  raised again below, after what was read is kept
+                failed = failed or why
+    if TAG_CACHE:
+        TAG_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = TAG_CACHE.with_name(f".{TAG_CACHE.name}.tmp")
+        tmp.write_text(json.dumps({**kept, repo: mine}, sort_keys=True) + "\n", encoding="utf-8")
+        tmp.replace(TAG_CACHE)
+    if failed:
+        raise failed
+    return mine
+
+
 def claims_from_github(api, owner: str, repo: str, now: datetime | None = None) -> dict[str, dict]:
     """The same claims read through the GitHub REST API (for the boards, which have no checkout). Best effort."""
     now = now or datetime.now(timezone.utc)
     prefix = PREFIX[len("refs/"):]
     out = {}
-    for ref in api(f"repos/{owner}/{repo}/git/matching-refs/{prefix}") or []:
-        obj = ref.get("object", {})
-        if obj.get("type") != "tag":
-            continue
-        tag = api(f"repos/{owner}/{repo}/git/tags/{obj['sha']}")
-        claim_ = _decode(ref["ref"], obj["sha"], (tag.get("message") or "").splitlines()[0] if tag.get("message") else "", now)
+    refs = [(ref["ref"], ref["object"]["sha"]) for ref in api(f"repos/{owner}/{repo}/git/matching-refs/{prefix}") or [] if ref.get("object", {}).get("type") == "tag"]
+    lines = _tag_lines(api, owner, repo, sorted({oid for _, oid in refs}))
+    for name, oid in refs:
+        claim_ = _decode(name, oid, lines[oid], now)
         if claim_:
             out[claim_["item"]] = claim_
     return out
