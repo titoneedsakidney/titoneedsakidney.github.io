@@ -753,6 +753,7 @@ def host_invariants(host: dict) -> list[str]:
                            "(the sandbox makes only those writable)")
             if not str(pg.get("role_prefix", "")).startswith(str(ns.get("namespace", "")).split("-")[0]):
                 out.append(f"namespace {ns.get('namespace')}: postgres.role_prefix must start with the namespace's own name")
+    out += postgres_problems(host)
     for ns in host.get("namespaces", []):
         out += root_unit_problems(ns)
     for ns in host.get("namespaces", []):
@@ -783,6 +784,49 @@ def host_invariants(host: dict) -> list[str]:
         for ns in c.get("namespaces", []):
             if ns != "*" and ns not in names:
                 out.append(f"caller {user}: unknown namespace {ns}")
+    return out
+
+
+def _under(path: str, base: str) -> bool:
+    p, b = path.rstrip("/"), base.rstrip("/")
+    return p == b or p.startswith(b + "/")
+
+
+def postgres_problems(host: dict) -> list[str]:
+    """Invariants of postgres.databases, the extra databases of one namespace (decision postgres-per-project-data: each app its own database and roles).
+    Every database on the host is named once; no role prefix is a prefix of another (so no unit can name another database's roles); each entry's prefix
+    starts with the namespace's own name; each entry's credentials live in their own folder directly under the srv/data root, inside no other credentials
+    folder and containing none, and that folder is an extra_target_roots entry with alias pg_creds_<database> (the sandbox makes only those writable)."""
+    out = []
+    blocks = []   # (namespace, database, prefix, credentials_dir)
+    for ns in host.get("namespaces", []):
+        pg = ns.get("postgres")
+        if not pg:
+            continue
+        blocks.append((ns.get("namespace"), pg.get("database"), pg.get("role_prefix", ""), pg.get("credentials_dir", "")))
+        roots = {r.get("alias"): r.get("path") for r in ns.get("extra_target_roots", [])}
+        for e in pg.get("databases", []):
+            who = f"namespace {ns.get('namespace')}: postgres database {e.get('database')}"
+            blocks.append((ns.get("namespace"), e.get("database"), e.get("role_prefix", ""), e.get("credentials_dir", "")))
+            if not str(e.get("role_prefix", "")).startswith(str(ns.get("namespace", "")).split("-")[0]):
+                out.append(f"{who}: role_prefix must start with the namespace's own name")
+            if e.get("create_database") and not str(e.get("database_owner", "")).startswith(e.get("role_prefix", "\0")):
+                out.append(f"{who}: create_database needs a database_owner that starts with the entry's own role_prefix")
+            parts = Path(str(e.get("credentials_dir", ""))).parts
+            if len(parts) < 4 or parts[-3:-1] != ("srv", "data") or ".." in parts:
+                out.append(f"{who}: credentials_dir must be its own folder directly under srv/data")
+            if roots.get(f"pg_creds_{e.get('database')}") != e.get("credentials_dir"):
+                out.append(f"{who}: credentials_dir must also be an extra_target_roots entry with alias pg_creds_{e.get('database')} "
+                           "(the sandbox makes only those writable)")
+    names = [b[1] for b in blocks]
+    for name in sorted({n for n in names if names.count(n) > 1}):
+        out.append(f"postgres database {name} is named more than once on this host")
+    for i, (ns_a, db_a, pre_a, dir_a) in enumerate(blocks):
+        for ns_b, db_b, pre_b, dir_b in blocks[i + 1:]:
+            if pre_a and pre_b and (pre_a.startswith(pre_b) or pre_b.startswith(pre_a)):
+                out.append(f"postgres databases {db_a} and {db_b}: role prefixes {pre_a} and {pre_b} overlap")
+            if dir_a and dir_b and (_under(dir_a, dir_b) or _under(dir_b, dir_a)) and (ns_a, db_a) != (ns_b, db_b):
+                out.append(f"postgres databases {db_a} and {db_b}: credentials folders {dir_a} and {dir_b} overlap")
     return out
 
 
@@ -873,6 +917,10 @@ def recipe_matches_host(recipe: dict, host: dict) -> list[str]:
         out.append(f"namespace {ns.get('namespace')} is not enabled for mqtt_accounts in host config")
     if any(u.get("kind") == "pg_roles" for u in units) and not ns.get("postgres"):
         out.append(f"namespace {ns.get('namespace')} is not enabled for pg_roles in host config")
+    extra = {e.get("database") for e in (ns.get("postgres") or {}).get("databases", [])}
+    for u in units:
+        if u.get("kind") == "pg_roles" and "database" in u and u["database"] not in extra | {(ns.get("postgres") or {}).get("database")}:
+            out.append(f"unit {u.get('id')}: database {u['database']} is not one of namespace {ns.get('namespace')}'s postgres databases")
     if any(u.get("kind") == "git_checkout" for u in units) and not ns.get("checkout"):
         out.append(f"namespace {ns.get('namespace')} is not enabled for git_checkout in host config")
     if any(u.get("kind") == "python_venv" for u in units) and not ns.get("python_venv"):
