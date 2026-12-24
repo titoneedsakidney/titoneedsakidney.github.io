@@ -22,7 +22,7 @@
   "lane_ladder_rungs.json": "99194554a3e6589fa42458ef8c1cdc71c2283dceef13413785489b4a6479ef61",
   "learner_core.py": "6d2c445da918dcc9337f821831462a9d27f0be10987144eeee714ab54ff1fd92",
   "learning_gate.py": "a9117bca1a533be6940b75b71754c4eed94e10b3d4613b99eadd5ffc6d6c722f",
-  "no_hosted_runners.py": "c1d34e9db0eb2762cd1d26a5dd8056a4295723e2d5b1a3b7fff0dc02ddfcb4df",
+  "no_hosted_runners.py": "98a8fda27a37747815916d8fc4cd17cb6116aa636b309d8bdbf3bd8ee30a2c76",
   "platform-kit.workflow.yml": "0a5f8613445d8910f6157151b45953020aefdba473698b6b115ff082a6a4089d",
   "reason.py": "7ebee052a60eb93d666761c4376552543651f95a8ca672aaae03bb82b74f291e",
   "reason_codes.json": "a1247eb9928cebb8dcaa2a182e3915378729d8b90071fee60313d9a96d775d41",
@@ -38,7 +38,7 @@
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
   "work_items.py": "2e3a4932a9b291d93dde1ae8d3308fee78c88fbac0f3f57d3271166f7ba272b3"
  },
- "kit_version": "6ed7885b5ee7",
+ "kit_version": "0f9545dd78e6",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }

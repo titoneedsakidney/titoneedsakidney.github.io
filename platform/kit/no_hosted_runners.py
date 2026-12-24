@@ -66,6 +66,7 @@ def check_text(text: str, name: str = "workflow") -> list[dict]:
     # jobs without runs-on
     in_jobs = False
     job_indent = None
+    prop_indent = None
     current, has_runs, has_uses = None, False, False
     for number, line in enumerate(lines, start=1):
         if re.match(r"^jobs:\s*$", line):
@@ -82,10 +83,14 @@ def check_text(text: str, name: str = "workflow") -> list[dict]:
             if current and not has_runs and not has_uses:
                 problems.append({"file": name, "line": current[1], "problem": f"job {current[0]} has no runs-on"})
             current, has_runs, has_uses = (line.strip().rstrip(":"), number), False, False
-        elif current and indent == job_indent + 2 and line.strip().startswith("runs-on:"):
-            has_runs = True
-        elif current and indent == job_indent + 2 and line.strip().startswith("uses:"):
-            has_uses = True
+            prop_indent = None
+        elif current and indent > job_indent:
+            if prop_indent is None:
+                prop_indent = indent
+            if indent == prop_indent and line.strip().startswith("runs-on:"):
+                has_runs = True
+            elif indent == prop_indent and line.strip().startswith("uses:"):
+                has_uses = True
     if current and not has_runs and not has_uses:
         problems.append({"file": name, "line": current[1], "problem": f"job {current[0]} has no runs-on"})
     return problems
