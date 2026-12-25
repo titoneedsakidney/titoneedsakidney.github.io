@@ -295,6 +295,30 @@
         "Owner requested an approval-driven listing automation on 2026-12-21. This item is staging only; public publishing and existing mail approval controls are unchanged.",
         "The canonical site implementation remains Issue #17 and site-kidney-directory-s1..s5. No private correspondence or card identifiers belong in the public repository."
       ]
+    },
+    {
+      "id": "home-pages-remember-campaign",
+      "title": "Home pages remember the outreach campaign for the Amazon buy buttons",
+      "status": "active",
+      "owner": "agent",
+      "priority": 60,
+      "kind": "fix",
+      "depends_on": [],
+      "goal": "A visitor from an email's signature link lands on a home page; the buy buttons on the book page then carry that campaign's Amazon tag, not the site default.",
+      "check": {
+        "test": "node tests/test_attribution.js"
+      },
+      "acceptance": "Both home pages load attribution-tags.js and attribution.js, and the test follows a visit from the home page to the book page.",
+      "files_to_read": [
+        "scripts/attribution.js",
+        "AGENTS.md"
+      ],
+      "allowed_paths": [
+        "index.html",
+        "es/index.html",
+        "tests/test_attribution.js",
+        "platform/work-items.json"
+      ]
     }
   ]
 }
