@@ -53,3 +53,18 @@ for (const [campaign, table] of Object.entries(global.window.TNK_ATTRIBUTION)) {
   }
 }
 console.log('shipped tag table ok');
+
+// the pages an email links to all remember the campaign: the signature link opens a home page, and the visitor then goes on to the book page
+const fs = require('node:fs');
+const path = require('node:path');
+for (const page of ['index.html', 'es/index.html', 'book.html', 'es/book.html']) {
+  const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
+  const tags = html.indexOf('/scripts/attribution-tags.js');
+  assert.ok(tags > 0 && html.indexOf('/scripts/attribution.js') > tags, `${page} loads the tags, then the script`);
+}
+const visit = store();
+run({ TNK_ATTRIBUTION: TAGS, location: { search: '?utm_source=organization-outreach&utm_campaign=cmp-01&utm_content=signature' }, sessionStorage: visit }, doc());
+d = doc('https://www.amazon.com/dp/B0DSXVL84P');
+run({ TNK_ATTRIBUTION: TAGS, location: { search: '' }, sessionStorage: visit }, d);
+assert.equal(d.list[0].href, TAG('B0DSXVL84P', 'A'));
+console.log('landing pages ok');
