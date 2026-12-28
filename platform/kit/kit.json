@@ -13,7 +13,7 @@
   "hook_fact_phrases.json": "8fed7748a8d729907c1aad2c6aefb03a7ed1f147068458b7c6a41c8923e407d0",
   "hook_guards.json": "d4d5317c7e3ee9ccfb95a1c1bf38e266e4cf62a5c0d69eac41f4ba427766c690",
   "hook_pre_tool_guard.py": "4259023101ab7078096208de5ba0e0e1fe59296bdb06768a4853ed7a71e62bca",
-  "hook_question_ledger.py": "fff859db2463ef269f154e12c3356b966c10fa99e4648397541643e22a944302",
+  "hook_question_ledger.py": "7d40291ab08d56af143ee5bc410431c56d6216604f579366bf38957fdca3e3f2",
   "hook_session_start.py": "589ce2d04e6307c4df990c7d2d76eb7ef8e247220a02a455657555bf04aa90f9",
   "hook_stop_wording_lint.py": "94204aa176d8c1735e93884ef5bc906e6ef99f1b6420117d28db8b82183b4b06",
   "hook_wording.json": "8e2bf00fab066a2e2b9db6886281fc49088ad37ef8eaa1f8c8ed669184e7148b",
@@ -38,7 +38,7 @@
   "work-types.json": "b135ab6e1a712a9823d26369524456ce692a7ff9d06ec8693867748151d20908",
   "work_items.py": "2e3a4932a9b291d93dde1ae8d3308fee78c88fbac0f3f57d3271166f7ba272b3"
  },
- "kit_version": "0f9545dd78e6",
+ "kit_version": "71b708a91896",
  "schema": "platform-kit-manifest-v1",
  "source": "titoneedsakidney/automationpc-platform"
 }
