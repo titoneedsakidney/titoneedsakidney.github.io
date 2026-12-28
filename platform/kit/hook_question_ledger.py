@@ -7,10 +7,13 @@ Three parts, one file, stdlib only, every hook path fails open:
                        ('answer'), else put it in the Foyer ('card'). A typed answer from Tito also closes it ('answer').
   sweep (hourly timer) a question still open after --hours (default 6) becomes a Foyer card without anyone's help: a loop that stopped cannot strand it.
 
-Overseer (Tito, 2026-12-19: questions become tickets an overseer chat answers "just do it", so a chat cannot stop work on a silly one). While the file
-`overseer-on` sits beside the ledger, a question is filed as a ticket instead of a card. The overseer lists them (`tickets`) and either settles one
-(`doit ID`) or sends it on to Tito (`pass ID`). Asks that stay Tito's (money, sign-ins, access, private data, deleting, publishing, sending, restarts)
-skip the overseer, and `doit` refuses them. A ticket nobody settles in TICKET_HOURS becomes a card, so nothing is stranded.
+Routine go-ahead questions answer themselves (decision 2026-12-27-routine-questions-answer-themselves; it replaces the overseer chat of 2026-12-19, which no
+chat ever ran). While the file `overseer-on` sits beside the ledger, a question that reaches the Needs-you page and is plainly an agent asking to carry on with
+ordinary work gets the answer "Use your best judgement." `routine()` decides, by words alone, and it must be sure: the question is one yes-or-no go-ahead for a
+kind of work on its list, says what the work is, and nothing in it, its options or its reason touches money (a paid API or model run counts), health, safety,
+mail, access, something live or an approval. Everything else is a card for Tito, as before. Each automatic answer is one ledger row, by "overseer", with the
+rule that allowed it (`auto`): `list --auto` prints them and the Needs-you page shows the last week. A question asked before the switch was first seen
+(`routine-since`) is never answered this way. Delete `overseer-on` to stop it.
 
 A question that only asks him to approve a pull request is never recorded or carded: the Foyer's approval card is that ask (Tito, 2026-12-08: "stop sending
 me silly approvals"). The sweep also retires a card whose named pull request was merged or closed after it was asked.
@@ -31,9 +34,8 @@ The Foyer reads cards from ~/.local/state/portfolio-hub/foyer/session-questions/
   hook_question_ledger.py list [--all]     open questions (or every id with its state)
   hook_question_ledger.py answer ID [--by self|tito|record] [--note TEXT]
   hook_question_ledger.py card ID [--option A --option B] [--default A] [--days N]   write the Foyer card now (default applies after N days, 7)
-  hook_question_ledger.py tickets          questions waiting for the overseer
-  hook_question_ledger.py doit ID [--note TEXT]   the overseer settles one: go ahead (the asking project is told)
-  hook_question_ledger.py pass ID          the overseer sends one on to Tito as a card
+  hook_question_ledger.py list --auto      the questions that answered themselves, with the rule
+  hook_question_ledger.py routine TEXT     would this question answer itself, and why (JSON), nothing written
   hook_question_ledger.py lookup TEXT      what the record says about a question (JSON), nothing written
   hook_question_ledger.py sweep [--hours N]
 Card file: {"schema":"session-question-v1","id","question","asked_at","project","session","why":"...","options":[optional, 2 to 5 answers the asker offers],
@@ -75,7 +77,27 @@ REPO_WORDS = {"platform": "automationpc-platform", "research": "TitoNeedsAKidney
 NO_DEFAULT = re.compile(r"(\$\s?\d|\b(?:buy|buying|purchase|pay|paying|spend|price|cost|credential|password|passcode|sign[- ]?in|log[- ]?in|token|api key|grant access|private data|statement)s?\b)", re.I)
 TITO_ONLY = re.compile(r"\b(?:money|bank|balance|health|private|delete|deleting|erase|wipe|drop|publish|public|internet|send|email|post|restart|reboot|"
                        r"permission|access|connect|release|install|approve|approval)\w*\b", re.I)
-TICKET_HOURS = 12
+BEST = "Use your best judgement."
+CHAT_ASK = "mcp-"        # a connected chat's own question (portfolio-hub/mcp_needs_tito.py): a card with no ledger row
+CHAT_ASK_HOURS = 1       # it is on the page at once, so Tito gets an hour first; a session's question has already waited the sweep's hours
+_LEAD = r"(?:do you want me to|want me to|would you like me to|should i|shall i|may i|can i|(?:is it )?ok(?:ay)?(?: for me)? (?:to|if i))"
+_WORK = (r"(?:go ahead and |also |now |next |just )*(?:fix|build|write|add|check|look (?:at|into|for)|investigate|research|find|test|compare|measure|count|plan|prepare|"
+         r"document|record|refactor|split|rename|tidy|sort|list|map|review|read|work out|start (?:on|with)|carry on with|keep going (?:on|with))")
+GO_AHEAD = re.compile(rf"^{_LEAD} {_WORK}\b(?P<what>.*)\?$", re.I)
+CHOICE = re.compile(r"\bor\b(?!\s+(?:not|later|wait|leave it|hold off)\b)|\b(?:which|what|when|who|how much|how many)\b", re.I)   # his choice, not a go-ahead
+# What keeps a question Tito's, on top of NO_DEFAULT and TITO_ONLY. Too wide on purpose: a word too many leaves a card on his page, a word too few answers for him.
+KEEP = {
+    "money": r"money|cash|dollar|cent|usd|budget|credit|debt|card payment|payment|paid|bill|invoice|refund|fee|charge|reserve|saving|tax|cfo|finance|financial|plaid|order|subscription|cap|limit|"
+             r"api|model|claude|sonnet|opus|haiku|fable|gemini|openai|gpt|chatgpt|anthropic|token|batch|trial|worker|swarm|agent|usage",
+    "health": r"health|medical|medicine|medication|med|pill|dose|dosing|sleep|glucose|heart|blood|pressure|doctor|symptom|body|workout|coach|cpap|pain|kidney|weight|food|meal|diet|allergy|nurse|patient",
+    "safety": r"safe|safety|danger|fire|smoke|gas|carbon|stove|oven|heat|heater|breaker|electric|electrical|circuit|wiring|power|battery|lock|unlock|door|window|alarm|camera|leak|water|"
+              r"home assistant|house|thermostat|hvac|fan|light|humidifier|outlet|sensor|security|firewall|filter|block|network|router|vpn|tailscale|pi-?hole|password|secret|key|guard|backup",
+    "mail": r"mail|letter|message|reply|replies|contact|librar(?:y|ies)|customer|draft|notify|notification|phone|call|outreach",
+    "live or not undoable": r"live|production|deploy|merge|push|ship|pull request|prs?|github|label|remove|removing|retire|archive|close|overwrite|replace|reset|roll ?back|migrate|switch|move|stop|"
+                            r"turn (?:on|off)|disable|enable|schedule|timer|download|upload|website|page|thing db|database|table|baseline|location|statement|permanent|irreversible",
+}
+KEEP = {why: re.compile(rf"\b(?:{words})(?:s|es|ed|ing)?\b", re.I) for why, words in KEEP.items()}
+KEEP["money"] = re.compile(KEEP["money"].pattern + r"|[$€£]\s?\d", re.I)
 STOP_WORDS = set("""the a an and or of to in on for is it its this that these those with be we i you he she they do does did should shall would could can may
 me my our your his her their as by at from into onto than then there here what which who whom whose when where why how all any both each few more most other
 some such no nor not only own same so too very just also about above after again against before below between during further once over under until up down
@@ -346,20 +368,95 @@ def record_answer(question: str, root: Path | None) -> dict | None:
 
 # ---------------------------------------------------------------- cards
 
-def tito_only(row: dict) -> bool:
-    text = " ".join([row.get("question", ""), *row.get("options", [])])
-    return bool(NO_DEFAULT.search(text) or TITO_ONLY.search(text))
+PRIVATE_LANE = re.compile(r"cfo|capital|financ|health|medic", re.I)   # a folder name: the asker's own name (ChatGPT, Claude) says nothing about the question
 
 
 def overseer_on() -> bool:
     return (LEDGER.parent / "overseer-on").exists()
 
 
+def routine(row: dict) -> tuple[bool, str]:
+    """(True, the rule) when the question is plainly a routine go-ahead; (False, why it stays Tito's) otherwise. Unclear is always False."""
+    question = " ".join(re.sub(r"[*_`]", "", str(row.get("question") or "")).split())
+    said = " ".join([question, *[str(o) for o in row.get("options") or []], str(row.get("default") or ""), str(row.get("why") or ""), str(row.get("plain") or "")])
+    if PRIVATE_LANE.search(Path(str(row.get("project") or "")).name):
+        return False, "asked in a money or health project"
+    for why, words_ in KEEP.items():
+        if words_.search(said):
+            return False, f"about {why}"
+    if NO_DEFAULT.search(said) or TITO_ONLY.search(said):
+        return False, "on the list of what stays Tito's"
+    if question.count("?") != 1:
+        return False, "unclear: not one question"
+    ask = re.split(r"(?<=[.!:])\s+", question)[-1]
+    m = GO_AHEAD.match(ask)
+    if not m:
+        return False, "unclear: not a go-ahead for a listed kind of work"
+    if CHOICE.search(ask):
+        return False, "unclear: a choice between things"
+    if len(words(m["what"])) < 2:
+        return False, "unclear: does not say what the work is"
+    return True, "a go-ahead for ordinary work, no word of money, health, safety, mail or anything live"
+
+
+def since() -> float:
+    """When the switch was first seen on this computer; the first look writes it, so nothing asked before it is ever answered automatically."""
+    p = LEDGER.parent / "routine-since"
+    try:
+        return float(p.read_text())
+    except FileNotFoundError:
+        t = now()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(str(t))
+        return t
+    except (OSError, ValueError):
+        return float("inf")   # unreadable: nothing is answered
+
+
+def replied(i: str) -> bool:
+    """Any reply of Tito's on file for this card ('Not now' and 'Park' are not beside the card). True when the folder cannot be read."""
+    folder = CARDS.parent.parent / "decide" / "answers" / "owner-replies"
+    try:
+        return any(name.startswith(f"session-question:{i}.") for name in os.listdir(folder))
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
+def settle(row: dict) -> bool:
+    """Answer a routine question and keep the record; False when it is not one, was asked before the switch, or Tito already said something about it."""
+    if not overseer_on() or not (float(row.get("at") or 0) > since()) or replied(row["id"]):
+        return False
+    ok, rule = routine(row)
+    if ok:
+        write({**row, "state": "answered", "answered_at": now(), "by": "overseer", "note": BEST, "auto": rule, "shown": False})
+    return ok
+
+
+def settle_chat_asks() -> list[str]:
+    """The connected chats' own questions, which are cards from the start: a routine one Tito left alone for CHAT_ASK_HOURS is settled and its card archived."""
+    done = []
+    for p in sorted(CARDS.glob(f"{CHAT_ASK}*.json")):
+        i = p.name[: -len(".json")]
+        if p.name.endswith(".answer.json") or (CARDS / f"{i}.answer.json").exists():
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            at = dt.datetime.fromisoformat(str(data["asked_at"]).replace("Z", "+00:00")).timestamp()
+            row = {**{k: data.get(k) for k in ("question", "options", "why", "plain", "project", "session")}, "id": i, "at": at}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if now() - at >= CHAT_ASK_HOURS * 3600 and settle(row):
+            archive(i)
+            done.append(i)
+    return done
+
+
 def file(row: dict, why: str) -> str:
-    """A ticket for the overseer when it is on and the question is not one of Tito's own, else the card."""
-    if overseer_on() and not tito_only(row):
-        write({**row, "state": "ticket", "ticketed_at": now(), "why": why})
-        return f"ticket {row['id']} filed for the overseer. Do not wait: carry on with your recommendation where it can be undone."
+    """The automatic answer when the question is routine, else the card on Tito's page."""
+    if settle(row):
+        return f"question {row['id']} is routine and did not go to Tito. Answer: {BEST} It covers ordinary work that can be undone, nothing that needs Tito's own approval."
     return str(card(row, why))
 
 
@@ -391,7 +488,7 @@ def on_stop(call: dict) -> None:
     _, options, default = split_trailer(reply)
     project = str(call.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or "")
     i = qid(project, q)
-    if rows().get(i, {}).get("state") in ("open", "carded", "ticket"):
+    if rows().get(i, {}).get("state") in ("open", "carded"):
         return
     extra = {}
     if options:
@@ -491,7 +588,7 @@ def on_prompt(call: dict) -> None:
     for r in rows().values():
         if r.get("project") == project and r.get("by") == "overseer" and r.get("shown") is False:
             write({**r, "shown": True})
-            print(f"The overseer (not Tito) settled your question [{r['id']}]. Question: {r['question']} Answer: {r.get('note', '')} "
+            print(f"An automatic rule (not Tito) answered your question [{r['id']}]. Question: {r['question']} Answer: {r.get('note', '')} "
                   "It covers ordinary work that can be undone, not anything that needs Tito's own approval.")
     mine = [r for r in open_rows(project, RECENT_DAYS)][-SHOW:]
     if not mine:
@@ -544,35 +641,9 @@ def cmd_card(a) -> int:
     return 0
 
 
-def tickets() -> list[dict]:
-    return sorted((r for r in rows().values() if r.get("state") == "ticket"), key=lambda r: r.get("at", 0))
-
-
-def cmd_tickets(a) -> int:
-    for r in tickets():
-        print(f"{r['id']} {iso(r['at'])} {r.get('project', '')}\n    {r.get('question', '')}\n    options: {' | '.join(r.get('options', []))}  default: {r.get('default', '')}")
-    return 0
-
-
-def cmd_doit(a) -> int:
-    r = rows().get(a.id)
-    if not r or r.get("state") not in ("open", "ticket"):
-        print("no open ticket with that id", file=sys.stderr)
-        return 1
-    if tito_only(r):
-        print("that one stays Tito's: use pass", file=sys.stderr)
-        return 1
-    note = a.note or f"Just do it: {r.get('default') or 'take your own recommendation'}."
-    write({**r, "state": "answered", "answered_at": now(), "by": "overseer", "note": note[:300], "shown": False})
-    return 0
-
-
-def cmd_pass(a) -> int:
-    r = rows().get(a.id)
-    if not r or r.get("state") != "ticket":
-        print("no ticket with that id", file=sys.stderr)
-        return 1
-    print(card(r, "The overseer sent it on: it needs Tito."))
+def cmd_routine(a) -> int:
+    ok, why = routine({"question": " ".join(a.text)})
+    print(json.dumps({"routine": ok, "why": why}))
     return 0
 
 
@@ -588,6 +659,7 @@ def cmd_sweep(a) -> int:
     by_record = take_record_answers(None, root)
     n = 0
     retired = retire_closed_prs()
+    alone = len(settle_chat_asks())
     for r in open_rows():
         if only_asks_approval(r.get("question", "")):
             close_as_approval(r)
@@ -595,16 +667,20 @@ def cmd_sweep(a) -> int:
             m = record_answer(r.get("question", ""), root)
             if m:
                 r = {**r, "record_hint": {"source": m["source"], "text": m["text"]}}
-            file(r, f"Still open after {a.hours:g} hours; asked in a chat Tito does not read.")
+            if settle(r):
+                alone += 1
+                continue
+            card(r, f"Still open after {a.hours:g} hours; asked in a chat Tito does not read.")
             n += 1
-    for r in tickets():
-        if now() - r.get("ticketed_at", r["at"]) >= TICKET_HOURS * 3600:
-            card(r, f"No overseer settled it in {TICKET_HOURS} hours.")
-    print(json.dumps({"carded": n, "answered": len(closed), "by_record": len(by_record), "defaults_taken": len(defaults), "retired": len(retired)}))
+    print(json.dumps({"carded": n, "answered": len(closed), "by_record": len(by_record), "defaults_taken": len(defaults), "retired": len(retired), "answered_alone": alone}))
     return 0
 
 
 def cmd_list(a) -> int:
+    if a.auto:
+        for r in sorted((r for r in rows().values() if r.get("auto")), key=lambda r: r.get("answered_at", 0)):
+            print(f"{r['id']} {iso(r['answered_at'])} {r.get('question', '')}\n    answer: {r.get('note', '')}  rule: {r['auto']}")
+        return 0
     for r in (sorted(rows().values(), key=lambda r: r.get("at", 0)) if a.all else open_rows()):
         print(f"{r['id']} {r.get('state'):9} {iso(r.get('at', 0))} {r.get('question', '')[:110]}")
     return 0
@@ -616,16 +692,14 @@ def main(argv=None) -> int:
     p = sub.add_parser("answer"); p.add_argument("id"); p.add_argument("--by", default="self", choices=("self", "tito", "record")); p.add_argument("--note")
     p = sub.add_parser("card"); p.add_argument("id"); p.add_argument("--option", action="append", help="one answer Tito can tap (give 2 to 5)")
     p.add_argument("--default", help="the option taken when nobody answers in --days days"); p.add_argument("--days", type=int, default=DEFAULT_DAYS)
-    sub.add_parser("tickets")
-    p = sub.add_parser("doit"); p.add_argument("id"); p.add_argument("--note")
-    p = sub.add_parser("pass"); p.add_argument("id")
+    p = sub.add_parser("routine"); p.add_argument("text", nargs="+")
     p = sub.add_parser("lookup"); p.add_argument("text", nargs="+")
     p = sub.add_parser("sweep"); p.add_argument("--hours", type=float, default=6)
-    p = sub.add_parser("list"); p.add_argument("--all", action="store_true")
+    p = sub.add_parser("list"); p.add_argument("--all", action="store_true"); p.add_argument("--auto", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd:
         return {"answer": cmd_answer, "card": cmd_card, "lookup": cmd_lookup, "sweep": cmd_sweep, "list": cmd_list,
-                "tickets": cmd_tickets, "doit": cmd_doit, "pass": cmd_pass}[a.cmd](a)
+                "routine": cmd_routine}[a.cmd](a)
     try:   # hook mode: never block, never raise
         call = json.loads(sys.stdin.read() or "{}")
         event = call.get("hook_event_name")
