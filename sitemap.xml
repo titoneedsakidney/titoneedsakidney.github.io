@@ -75,6 +75,12 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://titoneedsakidney.com/end-kidney-deaths-act.html" />
   </url>
   <url>
+    <loc>https://titoneedsakidney.com/es/help-and-support.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://titoneedsakidney.com/help-and-support.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://titoneedsakidney.com/es/help-and-support.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://titoneedsakidney.com/help-and-support.html" />
+  </url>
+  <url>
     <loc>https://titoneedsakidney.com/es/hub/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://titoneedsakidney.com/hub/" />
     <xhtml:link rel="alternate" hreflang="es" href="https://titoneedsakidney.com/es/hub/" />
@@ -463,6 +469,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://titoneedsakidney.com/for-professionals.html" />
     <xhtml:link rel="alternate" hreflang="es" href="https://titoneedsakidney.com/es/para-profesionales.html" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://titoneedsakidney.com/for-professionals.html" />
+  </url>
+  <url>
+    <loc>https://titoneedsakidney.com/help-and-support.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://titoneedsakidney.com/help-and-support.html" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://titoneedsakidney.com/es/help-and-support.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://titoneedsakidney.com/help-and-support.html" />
   </url>
   <url>
     <loc>https://titoneedsakidney.com/hub/</loc>
