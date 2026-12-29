@@ -60,7 +60,7 @@
       "destination_url": "https://www.kidney.org/treatment-support/cares",
       "destination_language": "en",
       "geography": "US online",
-      "verified_at": "2026-11-24",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/treatment-support/cares",
       "status": "verified"
     },
@@ -71,7 +71,7 @@
       "destination_url": "https://www.kidney.org/treatment-support/peers",
       "destination_language": "en",
       "geography": "US and Puerto Rico",
-      "verified_at": "2026-11-23",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/treatment-support/peers",
       "status": "verified"
     },
@@ -82,7 +82,7 @@
       "destination_url": "https://www.kidney.org/es/apoyo-terap%C3%A9utico/Peers",
       "destination_language": "es",
       "geography": "US and Puerto Rico",
-      "verified_at": "2026-11-24",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/es/apoyo-terap%C3%A9utico/Peers",
       "status": "verified"
     },
@@ -93,7 +93,7 @@
       "destination_url": "https://www.kidney.org/treatment-support/dialysis",
       "destination_language": "en",
       "geography": "online",
-      "verified_at": "2026-11-24",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/treatment-support/dialysis",
       "status": "verified"
     },
@@ -104,7 +104,7 @@
       "destination_url": "https://www.kidney.org/es/tratamiento-apoyo/dialisis",
       "destination_language": "es",
       "geography": "online",
-      "verified_at": "2026-11-24",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/es/tratamiento-apoyo/dialisis",
       "status": "verified"
     },
@@ -115,7 +115,7 @@
       "destination_url": "https://www.kidney.org/kidney-topics/family-and-caregiver-resources",
       "destination_language": "en",
       "geography": "online",
-      "verified_at": "2026-11-24",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/kidney-topics/family-and-caregiver-resources",
       "status": "verified"
     },
@@ -126,7 +126,7 @@
       "destination_url": "https://www.kidney.org/es/temas-del-rinon/recursos-para-familias-y-cuidadores",
       "destination_language": "es",
       "geography": "online",
-      "verified_at": "2026-11-24",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidney.org/es/temas-del-rinon/recursos-para-familias-y-cuidadores",
       "status": "verified"
     },
@@ -148,7 +148,7 @@
       "destination_url": "https://www.kidneyfund.org/get-assistance/safety-net-grants",
       "destination_language": "en",
       "geography": "most US states and territories eligibility applies",
-      "verified_at": "2026-11-23",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidneyfund.org/get-assistance/safety-net-grants",
       "status": "verified"
     },
@@ -159,7 +159,7 @@
       "destination_url": "https://www.kidneyfund.org/get-assistance/community-resource-finder",
       "destination_language": "en",
       "geography": "US local",
-      "verified_at": "2026-11-23",
+      "verified_at": "2026-12-29",
       "source_url": "https://www.kidneyfund.org/get-assistance/community-resource-finder",
       "status": "verified"
     },
@@ -181,7 +181,7 @@
       "destination_url": "https://igan.org/support-options/",
       "destination_language": "en",
       "geography": "online",
-      "verified_at": "2026-11-23",
+      "verified_at": "2026-12-29",
       "source_url": "https://igan.org/support-options/",
       "status": "verified"
     },

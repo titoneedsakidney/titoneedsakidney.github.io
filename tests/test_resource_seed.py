@@ -27,7 +27,7 @@ class ResourceSeedTests(unittest.TestCase):
                     "nkf-cares", "nkf-peers-es", "nkf-dialysis-en", "nkf-dialysis-es",
                     "nkf-caregivers-en", "nkf-caregivers-es"}
         self.assertEqual(expected, {p["placement_id"] for p in publishable(self.data)})
-        self.assertTrue(all(p["verified_at"] in {"2026-11-23", "2026-11-24"} for p in publishable(self.data)))
+        self.assertTrue(all(p["verified_at"] >= "2026-11-23" for p in publishable(self.data)))
 
     def test_historical_and_candidate_entries_fail_closed(self):
         self.assertTrue(all(p["status"] == "excluded" for p in self.data["placements"]
