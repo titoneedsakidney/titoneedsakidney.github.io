@@ -341,6 +341,155 @@
         "tests/test_attribution.js",
         "platform/work-items.json"
       ]
+    },
+    {
+      "id": "site-phone-first-screen",
+      "title": "Phone: the menu and the cover push the message off the first screen",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 85,
+      "kind": "fix",
+      "depends_on": [],
+      "waiting_on": "owner",
+      "goal": "A visitor on a phone sees what the site is and the main button without scrolling far.",
+      "acceptance": "At 375 x 812 on both home pages the main heading and the Explore the Book button are on the first screen, every menu link still works by touch and by keyboard, and before and after pictures were shown to Tito before release.",
+      "next_step": "Tito, 2026-12-30: list it, do not fix it yet. Starts only when Tito says go.",
+      "allowed_paths": [
+        "assets/css",
+        "includes",
+        "includes_es",
+        "index.html",
+        "es/index.html",
+        "platform/work-items.json"
+      ],
+      "headless_safe": false,
+      "notes": [
+        "From an outside review of the live site on 2026-12-30; measured again on the live site the same day. At 375 x 812 the header is 243 px high (30%), the heading starts at 795 px and the button at 1388 px."
+      ]
+    },
+    {
+      "id": "site-donor-risk-sources",
+      "title": "Donor Info: check the risk number, give its source, drop the infant comparison",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 85,
+      "kind": "fix",
+      "depends_on": [],
+      "waiting_on": "owner",
+      "goal": "The donor risk section is right, sourced and calm.",
+      "acceptance": "Each risk number on the English and Spanish Donor Info pages has a current published source next to it and matches it; the infant mortality comparison is gone; the page ends with a clear next step.",
+      "next_step": "Tito, 2026-12-30: list it, do not fix it yet. Starts only when Tito says go.",
+      "allowed_paths": [
+        "donor-info.html",
+        "es",
+        "platform/work-items.json"
+      ],
+      "headless_safe": false,
+      "notes": [
+        "From an outside review of the live site on 2026-12-30; measured again on the live site the same day. The page gives 0.007% (7 in 100,000) with no source beside it and compares it with infant mortality. Whether the number is right has not been checked."
+      ]
+    },
+    {
+      "id": "site-says-status-and-person",
+      "title": "Say plainly where Tito stands today, and decide on a photo and a contact address",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 80,
+      "kind": "enable",
+      "depends_on": [],
+      "waiting_on": "owner",
+      "goal": "A new visitor does not think Tito is looking for a donor now, and sees a real person behind the site.",
+      "acceptance": "The home page and Donor Info carry one line in Tito's own words, in English and Spanish; a photo and the story contact address are changed only as Tito decides.",
+      "next_step": "Tito, 2026-12-30: list it, do not fix it yet. Starts only when Tito says go.",
+      "allowed_paths": [
+        "index.html",
+        "donor-info.html",
+        "about.html",
+        "for-professionals.html",
+        "es",
+        "platform/work-items.json"
+      ],
+      "headless_safe": false,
+      "notes": [
+        "Needs three things from Tito: the status line in his words, yes or no to a photo on About Me, and which address receives stories.",
+        "Donor photos only with each donor's permission."
+      ]
+    },
+    {
+      "id": "site-colors-and-alignment",
+      "title": "Links, donation tabs, bottom strip and book buttons follow one look",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 65,
+      "kind": "fix",
+      "depends_on": [],
+      "waiting_on": "owner",
+      "goal": "The pages look like one site.",
+      "acceptance": "Links in the text use the site colors with readable contrast; the donation tabs have no blue pill and no stray divider when they wrap; the disclaimer and the buy strip line up with the page at 375 and 1280 px; the two book buttons sit side by side at 1280 px; the Spanish menu fits on one line at 1280 px.",
+      "next_step": "Tito, 2026-12-30: list it, do not fix it yet. Starts only when Tito says go.",
+      "allowed_paths": [
+        "assets/css",
+        "includes",
+        "includes_es",
+        "book.html",
+        "hub",
+        "es",
+        "donor-testimonials.html",
+        "platform/work-items.json"
+      ],
+      "headless_safe": false,
+      "notes": [
+        "From an outside review of the live site on 2026-12-30; measured again on the live site the same day. Text links show the browser's own blue (0, 0, 238); the bottom strip is 1265 px wide beside an 800 px page."
+      ]
+    },
+    {
+      "id": "site-small-leftovers",
+      "title": "Small leftovers: tab icon, old wording, Spanish name, outside tool links",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 50,
+      "kind": "fix",
+      "depends_on": [],
+      "waiting_on": "owner",
+      "goal": "No loose ends a visitor can notice.",
+      "acceptance": "favicon.ico answers 200; the Book page no longer says information will be available on a page that is already live; the Spanish name is written one way; the two tools hosted on another service that the hub links to open, or the links are removed.",
+      "next_step": "Tito, 2026-12-30: list it, do not fix it yet. Starts only when Tito says go.",
+      "allowed_paths": [
+        "assets",
+        "book.html",
+        "es",
+        "includes_es",
+        "hub",
+        "index.html",
+        "platform/work-items.json"
+      ],
+      "headless_safe": false,
+      "notes": [
+        "From an outside review of the live site on 2026-12-30; measured again on the live site the same day. favicon.ico answers 404.",
+        "Two points of the review were wrong and are not listed: the skip link and the Spanish professionals page title both exist."
+      ]
+    },
+    {
+      "id": "site-quality-check",
+      "title": "One free check of speed, contrast, screen readers and phone layout",
+      "status": "todo",
+      "owner": "agent",
+      "priority": 50,
+      "kind": "enable",
+      "depends_on": [],
+      "waiting_on": "owner",
+      "goal": "Faults like these are found by a check, not by a visitor.",
+      "acceptance": "A repeatable check without AI runs on the main English and Spanish pages and lists faults in access, speed and phone layout; its first run finds the known faults that are still open.",
+      "next_step": "Tito, 2026-12-30: list it, do not fix it yet. Starts only when Tito says go.",
+      "allowed_paths": [
+        "scripts",
+        "tests",
+        "platform/work-items.json"
+      ],
+      "headless_safe": false,
+      "notes": [
+        "The present checks cover links, page data and structure only."
+      ]
     }
   ]
 }
