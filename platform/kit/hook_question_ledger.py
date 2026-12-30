@@ -7,13 +7,22 @@ Three parts, one file, stdlib only, every hook path fails open:
                        ('answer'), else put it in the Foyer ('card'). A typed answer from Tito also closes it ('answer').
   sweep (hourly timer) a question still open after --hours (default 6) becomes a Foyer card without anyone's help: a loop that stopped cannot strand it.
 
-Routine go-ahead questions answer themselves (decision 2026-12-27-routine-questions-answer-themselves; it replaces the overseer chat of 2026-12-19, which no
-chat ever ran). While the file `overseer-on` sits beside the ledger, a question that reaches the Needs-you page and is plainly an agent asking to carry on with
-ordinary work gets the answer "Use your best judgement." `routine()` decides, by words alone, and it must be sure: the question is one yes-or-no go-ahead for a
-kind of work on its list, says what the work is, and nothing in it, its options or its reason touches money (a paid API or model run counts), health, safety,
-mail, access, something live or an approval. Everything else is a card for Tito, as before. Each automatic answer is one ledger row, by "overseer", with the
-rule that allowed it (`auto`): `list --auto` prints them and the Needs-you page shows the last week. A question asked before the switch was first seen
-(`routine-since`) is never answered this way. Delete `overseer-on` to stop it.
+An answer typed in the asking chat closes the question and its card (Tito 2026-12-29). A short plain answer to the question the chat just asked is taken by the prompt hook
+itself; any other message of his shows the chat its cards, and a reply that ends without settling the question he wrote right after is stopped once and asked. Notices and other
+chats' messages never count as his.
+
+A question he already answered in other words is not asked again: `earlier_answer()` gives the chat that answer (30 days, nearly the same words, the same numbers). An old yes
+about money, safety, mail, starting other chats or something that cannot be undone covered that one time, so such a question is a card again, with the old answer shown on it.
+
+Go-ahead questions for ordinary work that can be undone answer themselves (decisions 2026-12-27-routine-questions-answer-themselves and its 2026-12-29 change). While the file
+`overseer-on` sits beside the ledger they get "Use your best judgement." `routine()` decides, by words alone: the question must be an agent's go-ahead for its own work, and
+nothing it says, offers or points at may touch money (paid API runs and starting other chats count), health, safety, mail or the outside, or something that cannot be undone.
+Everything else is a card for Tito. Each automatic answer is one ledger row, by "overseer", with the rule that allowed it (`auto`): `list --auto` prints them and the Needs-you
+page shows the last week. A question asked before the switch was first seen (`routine-since`) is never answered this way. Delete `overseer-on` to stop it.
+
+A plain yes of his to the question a chat just asked is also an agreement (Tito agreed to X): the question's row gets `agreed` (his words, the time) and the chat is told to make a row of it
+(`agreed-row ID ROW`). Only his own plain yes counts: not a no, not a yes with a but or an only, not a yes to some other question, never a default or an automatic answer. The nightly check
+(tools/asked_again.py) lists agreements with no row; `list --agreed` shows them.
 
 A question that only asks him to approve a pull request is never recorded or carded: the Foyer's approval card is that ask (Tito, 2026-12-08: "stop sending
 me silly approvals"). The sweep also retires a card whose named pull request was merged or closed after it was asked.
@@ -35,6 +44,8 @@ The Foyer reads cards from ~/.local/state/portfolio-hub/foyer/session-questions/
   hook_question_ledger.py answer ID [--by self|tito|record] [--note TEXT]
   hook_question_ledger.py card ID [--option A --option B] [--default A] [--days N]   write the Foyer card now (default applies after N days, 7)
   hook_question_ledger.py list --auto      the questions that answered themselves, with the rule
+  hook_question_ledger.py list --agreed    his plain yeses, with the row each became
+  hook_question_ledger.py agreed-row ID ROW [--why TEXT]   the row an agreement became (ROW none needs --why)
   hook_question_ledger.py routine TEXT     would this question answer itself, and why (JSON), nothing written
   hook_question_ledger.py lookup TEXT      what the record says about a question (JSON), nothing written
   hook_question_ledger.py sweep [--hours N]
@@ -75,29 +86,36 @@ OWNER = "titoneedsakidney"
 REPO_WORDS = {"platform": "automationpc-platform", "research": "TitoNeedsAKidney.Research"}
 # Words that mark the asks that stay Tito's (charter q5/q6): money, sign-ins, access. A guard on the default, never the rule.
 NO_DEFAULT = re.compile(r"(\$\s?\d|\b(?:buy|buying|purchase|pay|paying|spend|price|cost|credential|password|passcode|sign[- ]?in|log[- ]?in|token|api key|grant access|private data|statement)s?\b)", re.I)
-TITO_ONLY = re.compile(r"\b(?:money|bank|balance|health|private|delete|deleting|erase|wipe|drop|publish|public|internet|send|email|post|restart|reboot|"
-                       r"permission|access|connect|release|install|approve|approval)\w*\b", re.I)
 BEST = "Use your best judgement."
 CHAT_ASK = "mcp-"        # a connected chat's own question (portfolio-hub/mcp_needs_tito.py): a card with no ledger row
 CHAT_ASK_HOURS = 1       # it is on the page at once, so Tito gets an hour first; a session's question has already waited the sweep's hours
-_LEAD = r"(?:do you want me to|want me to|would you like me to|should i|shall i|may i|can i|(?:is it )?ok(?:ay)?(?: for me)? (?:to|if i))"
-_WORK = (r"(?:go ahead and |also |now |next |just )*(?:fix|build|write|add|check|look (?:at|into|for)|investigate|research|find|test|compare|measure|count|plan|prepare|"
-         r"document|record|refactor|split|rename|tidy|sort|list|map|review|read|work out|start (?:on|with)|carry on with|keep going (?:on|with))")
-GO_AHEAD = re.compile(rf"^{_LEAD} {_WORK}\b(?P<what>.*)\?$", re.I)
-CHOICE = re.compile(r"\bor\b(?!\s+(?:not|later|wait|leave it|hold off)\b)|\b(?:which|what|when|who|how much|how many)\b", re.I)   # his choice, not a go-ahead
-# What keeps a question Tito's, on top of NO_DEFAULT and TITO_ONLY. Too wide on purpose: a word too many leaves a card on his page, a word too few answers for him.
+_LEAD = r"(?:do you want me to|(?:do you )?want me to|would you like me to|(?:which|what) (?:one |of (?:these|those|them) )?(?:should|shall) i|should (?:i|we)|shall (?:i|we)|may i|can i|(?:is it )?ok(?:ay)?(?: for me)? (?:to|if i))"
+_WORK = (r"(?:go ahead (?:and |with )?|also |now |next |just |first |still )*(?:(?:re-?)?(?:fix|build|write|add|check|look (?:at|into|for)|investigate|research|find|test|compare|measure|count|plan|prepare|"
+         r"document|record|refactor|split|rename|tidy|sort|list|map|review|read|work (?:out|on)|start|begin|carry on|continue|keep|run|try|ship|merge|queue|put|make|create|show|update|change|"
+         r"correct|set up|wire|finish|close|archive|label|log|link|load|capture|pull|hand|give|send|ask|tell|ping|nudge|bring|raise|note|file|fold|turn .{1,60} into|go (?:on|with|through)|do|take|"
+         r"hold|wait|leave|park|draft|move|clean up|extend|include|use|rebuild|deploy|treat|clear|flag|search|pick|choose|repair|retry|rerun|spell|order|analy[sz]e|explore|propose|suggest))")
+GO_AHEAD = re.compile(rf"^(?:(?:so|then|now|next|one question)[,:.]? )?{_LEAD}(?: {_WORK}\b(?P<what>.*)|(?P<bare>))\?$", re.I)
+THAT = {"that", "this", "them", "both", "those", "these", "two", "three", "first", "second", "ones", "ahead", "start", "build", "next"}   # an ask made of these says what it is only in the lines above it
+# What keeps a question Tito's (Tito 2026-12-29: ordinary work that can be undone is not asked; money, health, safety, sending mail and what cannot be undone are). These words are
+# looked for in everything the asker wrote, so each one names the matter itself. Until 2026-12-29 plain words were here too (house, page, light, agent, switch): 17 of 437 passed.
 KEEP = {
-    "money": r"money|cash|dollar|cent|usd|budget|credit|debt|card payment|payment|paid|bill|invoice|refund|fee|charge|reserve|saving|tax|cfo|finance|financial|plaid|order|subscription|cap|limit|"
-             r"api|model|claude|sonnet|opus|haiku|fable|gemini|openai|gpt|chatgpt|anthropic|token|batch|trial|worker|swarm|agent|usage",
-    "health": r"health|medical|medicine|medication|med|pill|dose|dosing|sleep|glucose|heart|blood|pressure|doctor|symptom|body|workout|coach|cpap|pain|kidney|weight|food|meal|diet|allergy|nurse|patient",
-    "safety": r"safe|safety|danger|fire|smoke|gas|carbon|stove|oven|heat|heater|breaker|electric|electrical|circuit|wiring|power|battery|lock|unlock|door|window|alarm|camera|leak|water|"
-              r"home assistant|house|thermostat|hvac|fan|light|humidifier|outlet|sensor|security|firewall|filter|block|network|router|vpn|tailscale|pi-?hole|password|secret|key|guard|backup",
-    "mail": r"mail|letter|message|reply|replies|contact|librar(?:y|ies)|customer|draft|notify|notification|phone|call|outreach",
-    "live or not undoable": r"live|production|deploy|merge|push|ship|pull request|prs?|github|label|remove|removing|retire|archive|close|overwrite|replace|reset|roll ?back|migrate|switch|move|stop|"
-                            r"turn (?:on|off)|disable|enable|schedule|timer|download|upload|website|page|thing db|database|table|baseline|location|statement|permanent|irreversible",
+    "money": r"money|cash|dollar|cent|usd|budget|credit|debt|payment|paid|pay|unpaid|bill|billing|invoice|refund|fee|charge|reserve|saving|tax|cfo|finance|financial|bank|balance|mortgage|loan|401k|donation|plaid|"
+             r"subscription|buy|purchase|spend|spent|cost|price|api|anthropic|openai|gemini|gpt|sonnet|opus|haiku|fable|subagent|batch|batche|trial|swarm(?!'s (?:work )?list)|canary|token|usage|"
+             r"model (?:run|pass|call)|(?:claude|paid|api|background) (?:worker|agent)|worker task|workers|(?:raise|lift|change|set) the (?:\w+ ){0,2}(?:cap|limit)|order (?:it|them|one|two|more|a|the)",
+    "starting other chats or runs": r"hourly|overnight|nightly run|rounds?|(?:wake|ping|nudge|start|restart|resume|hand|tell|send)\b.{0,40}\b(?:(?:\d+|the|all|idle) (?:\w+ )?leads|each lead)|the leads (?:start|begin|run)|chats? started|start (?:the|a|an|another) (?:\w+ ){0,2}(?:chat|session|worker|agent|run)",
+    "health": r"health|medical|medicine|medication|med|pill|dose|dosing|sleep|glucose|heart|blood|pressure|doctor|symptom|body|workout|coach|cpap|pain|kidney|weight|food|meal|diet|calorie|carb|allergy|nurse|patient|urine",
+    "safety": r"safe|safety|danger|fire|smoke|gas|carbon|stove|oven|heater|furnace|breaker|electric|electrical|circuit|wiring|battery|lock|unlock|alarm|leak|valve|pump|thermostat|hvac|fan|humidifier|"
+              r"outlet|security|firewall|filter|dns|router|vpn|tailscale|pi-?hole|password|passcode|secret|credential|sign[- ]?in|log[- ]?in|guard|backup|guest mode|flash",
+    "mail or the outside": r"e-?mail|mail|letter|librar(?:y|ies)|customer|outreach|supplier|author|post|publish|public|website|internet|amazon|app store|play store|book ?store|phone|text message|sms|calendar invite|account|download|upload|share|"
+                           r"private|location|statement|photo|cleaner",
+    "not undoable": r"delete|deleting|deletion|erase|erasing|wipe|wiping|drop|dropping|purge|overwrite|overwriting|remove|removing|removal|reset|retire|retiring|migrate|permanent|irreversible|undone|undo|"
+                    r"live|production|restart|reboot|approve|approving|approval|permission|access|connect|install|release|protected|thing[- ]?(?:db|database)|hand[- ]merge|executor",
 }
 KEEP = {why: re.compile(rf"\b(?:{words})(?:s|es|ed|ing)?\b", re.I) for why, words in KEEP.items()}
 KEEP["money"] = re.compile(KEEP["money"].pattern + r"|[$€£]\s?\d", re.I)
+ONCE = ("money", "starting other chats or runs", "safety", "mail or the outside", "not undoable")   # a yes to one of these covered that one time, so it never answers a later question
+TO_A_LEAD = re.compile(r"\b(?:leads?|chats?|sessions?)\b", re.I)
+SENDS = re.compile(r"\b(?:send|sending|forward|reply|message)\b", re.I)
 STOP_WORDS = set("""the a an and or of to in on for is it its this that these those with be we i you he she they do does did should shall would could can may
 me my our your his her their as by at from into onto than then there here what which who whom whose when where why how all any both each few more most other
 some such no nor not only own same so too very just also about above after again against before below between during further once over under until up down
@@ -375,28 +393,107 @@ def overseer_on() -> bool:
     return (LEDGER.parent / "overseer-on").exists()
 
 
-def routine(row: dict) -> tuple[bool, str]:
-    """(True, the rule) when the question is plainly a routine go-ahead; (False, why it stays Tito's) otherwise. Unclear is always False."""
-    question = " ".join(re.sub(r"[*_`]", "", str(row.get("question") or "")).split())
-    said = " ".join([question, *[str(o) for o in row.get("options") or []], str(row.get("default") or ""), str(row.get("why") or ""), str(row.get("plain") or "")])
+def said_by(row: dict) -> tuple[str, str]:
+    """(the ask, the last sentence; everything the asker said with it)."""
+    clean = lambda t: " ".join(re.sub(r"[*_`]", "", str(t or "")).split())  # noqa: E731
+    question = clean(row.get("question"))
+    ask = re.split(r"(?<=[.!:?])\s+", question)[-1]
+    return ask, " ".join([question, *[clean(o) for o in row.get("options") or []], *[clean(row.get(k)) for k in ("default", "why", "plain", "context")]])
+
+
+def his(row: dict) -> str:
+    """What makes this question Tito's own by its matter ('money', 'health', ...), else ''."""
+    ask, said = said_by(row)
+    said = re.sub(r"\bfor (?:you to approve|your approval)\b", "", said, flags=re.I)   # work he sees again before it counts
     if PRIVATE_LANE.search(Path(str(row.get("project") or "")).name):
-        return False, "asked in a money or health project"
+        return "money or health: the project it was asked in"
     for why, words_ in KEEP.items():
         if words_.search(said):
-            return False, f"about {why}"
-    if NO_DEFAULT.search(said) or TITO_ONLY.search(said):
-        return False, "on the list of what stays Tito's"
-    if question.count("?") != 1:
+            return why
+    if NO_DEFAULT.search(said):
+        return "money"
+    if SENDS.search(said) and not TO_A_LEAD.search(said):
+        return "mail or the outside"
+    return ""
+
+
+def points_back(row: dict) -> bool:
+    """The ask only points at the lines above it ("Should I do both?")."""
+    m = GO_AHEAD.match(said_by(row)[0])
+    return bool(m) and len(words(m["what"] or "") - {stem(w) for w in THAT}) < 2
+
+
+def routine(row: dict) -> tuple[bool, str]:
+    """(True, the rule) when the question asks to go ahead with ordinary work that can be undone; (False, why it stays Tito's) otherwise. Unclear is always False."""
+    ask, _ = said_by(row)
+    why = his(row)
+    if why:
+        return False, f"about {why}"
+    if str(row.get("question") or "").count("?") != 1:
         return False, "unclear: not one question"
-    ask = re.split(r"(?<=[.!:])\s+", question)[-1]
-    m = GO_AHEAD.match(ask)
-    if not m:
-        return False, "unclear: not a go-ahead for a listed kind of work"
-    if CHOICE.search(ask):
-        return False, "unclear: a choice between things"
-    if len(words(m["what"])) < 2:
+    if not GO_AHEAD.match(ask):
+        return False, "unclear: not a go-ahead for work an agent does"
+    if points_back(row) and len(words(said_by(row)[1])) < 8:
         return False, "unclear: does not say what the work is"
-    return True, "a go-ahead for ordinary work, no word of money, health, safety, mail or anything live"
+    return True, "a go-ahead for ordinary work that can be undone, no word of money, health, safety, mail or anything that cannot be undone"
+
+
+# ---------------------------------------------------------------- he already said it once
+
+WHEN = {stem(w) for w in "today tonight tomorrow later first next again still earlier".split()}
+DECIDES = re.compile(rf"^(?:{_LEAD}|do you want|want|do you adopt|which|what should|how should|where should)\b", re.I)   # what he decides once; "have you", "did it", "is it" ask how things are now
+NO_ANSWER = re.compile(r"^(?:stale|superseded|moot|duplicate|not (?:asked|answered|a new)|answered (?:under|by|in)|closed|see )", re.I)
+EARLIER_DAYS = 30
+
+
+def ask_words(row: dict) -> set[str]:
+    return {stem(w) for w in words(said_by(row)[0])} - WHEN   # twice: "evenings" and "evening" are one word
+
+
+def earlier_answer(row: dict) -> dict | None:
+    """The row of a question he already answered that asks the same thing in other words, newest first, else None. Never for a question about how things are now, with other
+    numbers in it, or about something a yes covers only once (ONCE): that one is his again."""
+    ask, said = said_by(row)
+    mine, numbers = ask_words(row), set(re.findall(r"\d+", ask))
+    if len(mine) < 3 or not DECIDES.match(ask) or his(row) in ONCE:
+        return None
+    for r in sorted(rows().values(), key=lambda r: -float(r.get("answered_at") or 0)):
+        note = str(r.get("note") or "").strip()
+        if r["id"] == row["id"] or r.get("by") != "tito" or not note or NO_ANSWER.match(note) or now() - float(r.get("answered_at") or 0) > EARLIER_DAYS * 86400:
+            continue
+        if PRIVATE_LANE.search(Path(str(r.get("project") or "")).name) and r.get("project") != row.get("project"):
+            continue
+        theirs = ask_words(r)
+        shared = len(mine & theirs)
+        if shared >= 3 and shared / len(mine | theirs) >= 0.6 and numbers == set(re.findall(r"\d+", said_by(r)[0])):
+            return r
+    return None
+
+
+def close_one(row: dict) -> dict | None:
+    """The answered question nearest to this one, for a human or the asking chat to judge: a hint, never an answer. Anything he answered counts, money too."""
+    mine, best = ask_words(row), None
+    for r in rows().values():
+        note = str(r.get("note") or "").strip()
+        if r["id"] == row.get("id") or r.get("by") != "tito" or not note or now() - float(r.get("answered_at") or 0) > EARLIER_DAYS * 86400:
+            continue
+        if PRIVATE_LANE.search(Path(str(r.get("project") or "")).name) and r.get("project") != row.get("project"):
+            continue
+        theirs = ask_words(r)
+        shared = len(mine & theirs)
+        score = shared / len(mine | theirs) if shared >= 2 else 0
+        if score >= 0.4 and (best is None or score > best[0]):
+            best = (score, r)
+    return best[1] if best else None
+
+
+def reuse(row: dict) -> dict | None:
+    """Close a question he already answered in other words with that answer; the asking chat is told once. None when there is no such answer."""
+    was = earlier_answer(row)
+    if was:
+        write({**row, "state": "answered", "answered_at": now(), "by": "earlier", "earlier": was["id"], "note": str(was["note"])[:300], "shown": False,
+               "earlier_question": was.get("question", "")[-300:], "earlier_at": was.get("answered_at")})
+    return was
 
 
 def since() -> float:
@@ -454,7 +551,10 @@ def settle_chat_asks() -> list[str]:
 
 
 def file(row: dict, why: str) -> str:
-    """The automatic answer when the question is routine, else the card on Tito's page."""
+    """His earlier answer when he gave one, the automatic answer when the question is routine, else the card on Tito's page."""
+    if was := reuse(row):
+        return (f"question {row['id']} did not go to Tito: they answered it on {iso(was['answered_at'])[:10]}. Then: {was.get('question', '')[-300:]} Answer: {was['note']} "
+                "If yours is really another question, ask it in words that say what is different.")
     if settle(row):
         return f"question {row['id']} is routine and did not go to Tito. Answer: {BEST} It covers ordinary work that can be undone, nothing that needs Tito's own approval."
     return str(card(row, why))
@@ -472,6 +572,8 @@ def card(row: dict, why: str) -> Path:
             days = row.get("default_days") or DEFAULT_DAYS
             data["default_on"] = (dt.datetime.fromtimestamp(row["at"], dt.timezone.utc) + dt.timedelta(days=days)).strftime("%Y-%m-%d")
     hint = row.get("record_hint")
+    if was := close_one(row):   # what he said to a question much like it is worth more than a line of the record
+        hint = {"source": f"your answer of {iso(was['answered_at'])[:10]}", "text": f"{was.get('question', '')[-200:]} {was['note'][:180]}"}
     if isinstance(hint, dict) and hint.get("text"):
         data["record_hint"] = {"source": hint.get("source", ""), "text": hint["text"][:400]}
     p.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
@@ -479,14 +581,106 @@ def card(row: dict, why: str) -> Path:
     return p
 
 
+def standing_yes(question: str, root: Path | None) -> dict | None:
+    """The standing fact that already holds Tito's yes to this question (its `standing_yes` is a pattern of the ask), else None. Tito, 2026-12-29: "I have said 8 am
+    is fine too many times for it to ask me AGAIN"."""
+    try:
+        facts = json.loads((root / "docs" / "standing-facts.json").read_text(encoding="utf-8")).get("facts", []) if root else []
+        return next((f for f in facts if f.get("standing_yes") and re.search(f["standing_yes"], question, re.I | re.S)), None)
+    except (OSError, ValueError, AttributeError, re.error):
+        return None
+
+
+def said_yes(fact: dict) -> str:
+    return (f"Tito has already answered this; do not ask. Standing fact {fact['id']}: {fact['statement']} "
+            "Do it inside what the fact allows, or wait for its hours without asking, and say in one line what happens. Take the question out of your reply.")
+
+
+NOT_HIM = re.compile(r"^\s*(?:<(?!pasted_content)|\[SYSTEM|\[Request interrupted|/\w|Another Claude session|This session is being continued)", re.I)   # a notice or another chat, never his answer
+PLAIN = re.compile(r"^(?:yes|yeah|yep|yup|sure|ok|okay|go ahead|go for it|do it|do that|do both|please do|yes please|no|nope|not now|not yet|later|wait|leave it|skip it|"
+                   r"(?:do|use) (?:what(?:ever)? you think is (?:best|right)|your best judge?ment)|you decide|both|neither)\b", re.I)
+
+
+YES = re.compile(r"^(?:yes|yeah|yep|yup|sure|ok|okay|go ahead|go for it|do it|do that|do both|please do)\b", re.I)
+HEDGE = re.compile(r"\b(?:but|except|only|unless|instead|not|no|don'?t|though|however|if|wait|later)\b", re.I)   # a yes with a condition is not the plain yes the question asked for
+
+
+def agreement(said: str) -> bool:
+    """True when his words are a plain yes and nothing else: short, no question mark, no condition. Read narrowly on purpose: a missed yes is a gap the check names, a yes nobody asked for is a wrong record."""
+    said = " ".join(str(said or "").split())
+    return 0 < len(said) <= 60 and "?" not in said and bool(YES.match(said)) and not HEDGE.search(said)
+
+
+def agreed_by(said: str) -> dict:
+    """The fields that make an answered row an agreement ({} when the words are not a plain yes)."""
+    return {"agreed": {"words": " ".join(str(said).split())[:60], "at": now()}} if agreement(said) else {}
+
+
+def typed_answer(prompt: str, row: dict) -> str:
+    """His words when they plainly answer the question: one of its options, or a short yes, no or "do what you think is best". '' when that needs reading."""
+    said = " ".join((prompt or "").split())
+    bare = lambda t: re.sub(r"[^a-z0-9 ]", "", str(t).lower()).strip()  # noqa: E731
+    if not said or "?" in said:
+        return ""
+    if any(bare(o) and bare(said) == bare(o) for o in row.get("options") or []):
+        return said
+    return said if len(said) <= 60 and PLAIN.match(said) else ""
+
+
+def hears(call: dict, project: str) -> list[dict]:
+    """Tito's own message in a chat that has questions waiting: a plain answer to the question the chat just asked closes it, card and all. Returns the chat's other questions
+    that are cards on his page, so the chat can close the one the message answers."""
+    prompt, session = str(call.get("prompt") or ""), str(call.get("session_id") or "")
+    if not session or not prompt.strip() or NOT_HIM.match(prompt):
+        return []
+    from hook_stop_wording_lint import last_assistant_text
+    asked = final_question(last_assistant_text(call.get("transcript_path")) or "")
+    waiting = sorted((r for r in rows().values() if r.get("session") == session and r.get("state") in ("open", "carded") and now() - float(r.get("at") or 0) < 14 * 86400), key=lambda r: r["at"])
+    left = []
+    for r in waiting:
+        just = bool(asked) and r.get("question") == asked
+        said = typed_answer(prompt, r) if just else ""
+        if said:
+            write({**r, "state": "answered", "answered_at": now(), "by": "tito", "note": said[:300], "typed": True, **agreed_by(said)})
+            archive(r["id"])
+            if agreement(said):
+                print(f"Tito said yes to your question [{r['id']}]: {r['question'][-300:]} That is an agreement: make it a row on the work list, then run: python3 {Path(__file__).resolve()} agreed-row {r['id']} ROW-ID "
+                      "(or `none --why 'what needs no row'`). The nightly check lists agreements with no row.")
+            continue
+        if just:
+            write({"id": r["id"], "heard": session})   # his message came right after it: the reply may not end without saying whether that was the answer
+        if r["state"] == "carded":
+            left.append(r)
+    return left
+
+
+def unsettled(session: str) -> list[dict]:
+    """Questions his last message came right after and the chat has not closed; asked about once."""
+    got = [r for r in rows().values() if session and r.get("heard") == session and r.get("state") in ("open", "carded")]
+    for r in got:
+        write({"id": r["id"], "heard": ""})
+    return got
+
+
 def on_stop(call: dict) -> None:
     from hook_stop_wording_lint import last_assistant_text
+    if not call.get("stop_hook_active") and (left := unsettled(str(call.get("session_id") or ""))):
+        me = Path(__file__).resolve()
+        print(json.dumps({"decision": "block", "reason": "Tito's last message came right after your question" + ("s" if len(left) > 1 else "") + ": "
+                          + " ".join(f"[{r['id']}] {r['question'][-300:]}" for r in left)
+                          + f" If the message answered it, run: python3 {me} answer ID --by tito --note 'their words' (this takes the card off their page). If it did not, do nothing. "
+                          "Then end your turn; do not repeat your reply."}))
+        return
     reply = last_assistant_text(call.get("transcript_path"))
     q = final_question(reply)
     if not q or only_asks_approval(q):
         return
     _, options, default = split_trailer(reply)
     project = str(call.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or "")
+    if fact := standing_yes(q, records_root(project)):
+        if not call.get("stop_hook_active"):      # once: the second reply ends the turn whatever it says, and no card is made of it
+            print(json.dumps({"decision": "block", "reason": said_yes(fact)}))
+        return
     i = qid(project, q)
     if rows().get(i, {}).get("state") in ("open", "carded"):
         return
@@ -495,6 +689,8 @@ def on_stop(call: dict) -> None:
         extra["options"] = options
         if default:
             extra["default"] = default
+    if points_back({"question": q}):   # "Should I do both?": what it is stands above the question
+        extra["context"] = " ".join(split_trailer(reply)[0].split())[-1500 - len(q):]
     write({"id": i, "state": "open", "at": now(), "project": project, "session": str(call.get("session_id") or ""), "question": q, **extra})
 
 
@@ -539,12 +735,21 @@ def take_defaults(on: str | None = None) -> list[str]:
     return taken
 
 
-def take_answers(project: str | None) -> list[tuple[dict, str, str]]:
+def mine_too(r: dict, project: str | None, session: str = "") -> bool:
+    """Asked by this very chat, whatever folder it is in now. Several chats share a folder, so another chat there hears an answer only when the asker is not known or has not come
+    for it in a day."""
+    if project is None or (session and r.get("session") == session):
+        return True
+    late = r.get("state") != "answered" or now() - float(r.get("answered_at") or 0) > 86400
+    return r.get("project") == project and (not session or not r.get("session") or late)
+
+
+def take_answers(project: str | None, session: str = "") -> list[tuple[dict, str, str]]:
     """Questions (of this project, or all when project is None) answered in the Foyer (<id>.answer.json beside the card), by Tito or by the
     default on its date: closed here, files archived, handed to the run once as (row, text, via)."""
     got = []
     for r in rows().values():
-        if (project is not None and r.get("project") != project) or r.get("state") not in ("open", "carded"):
+        if not mine_too(r, project, session) or r.get("state") not in ("open", "carded"):
             continue
         try:
             a = json.loads((CARDS / f"{r['id']}.answer.json").read_text())
@@ -554,7 +759,8 @@ def take_answers(project: str | None) -> list[tuple[dict, str, str]]:
             continue
         if text:
             by = "default" if via == "default taken" else "tito"
-            write({**r, "state": "answered", "answered_at": now(), "by": by, "note": text[:300]})
+            # not shown yet: the sweep files answers too, and until 2026-12-29 the chat that asked never heard those (124 of 157)
+            write({**r, "state": "answered", "answered_at": now(), "by": by, "note": text[:1000], "via": via, "shown": False, **(agreed_by(text) if by == "tito" else {})})
             archive(r["id"])
             got.append((r, text[:1000], via))
     return got
@@ -574,23 +780,40 @@ def take_record_answers(project: str | None, root: Path | None) -> list[tuple[di
 
 def on_prompt(call: dict) -> None:
     project = str(call.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or "")
-    for r, text, via in take_answers(project):
+    session = str(call.get("session_id") or "")
+    cards = hears(call, project)
+    take_answers(None)
+    for r in rows().values():
+        if not (mine_too(r, project, session) and r.get("state") == "answered" and r.get("via") and r.get("shown") is False):
+            continue
+        write({**r, "shown": True})
+        text, via = r.get("note", ""), r["via"]
         if via == "default taken":
             print(f"Nobody answered your question [{r['id']}] by its date, so its default applies (charter q6): {text}. Question: {r['question']} Tito's later answer replaces it.")
         else:
             print(f"Tito answered your question [{r['id']}] in the Foyer. Question: {r['question']} Answer: {text}")
     me = Path(__file__).resolve()
     for r in rows().values():
-        if r.get("project") == project and r.get("by") == "record" and r.get("shown") is False:
+        if mine_too(r, project, session) and r.get("by") == "record" and r.get("shown") is False:
             write({**r, "shown": True})
             print(f"The record answered your question [{r['id']}], so it did not go to Tito. Question: {r['question']} Record: {r.get('note', '')} "
                   f"If the record does not answer it after all, run: python3 {me} card {r['id']} --option 'first answer' --option 'second answer'")
     for r in rows().values():
-        if r.get("project") == project and r.get("by") == "overseer" and r.get("shown") is False:
+        if mine_too(r, project, session) and r.get("by") == "overseer" and r.get("shown") is False:
             write({**r, "shown": True})
             print(f"An automatic rule (not Tito) answered your question [{r['id']}]. Question: {r['question']} Answer: {r.get('note', '')} "
                   "It covers ordinary work that can be undone, not anything that needs Tito's own approval.")
-    mine = [r for r in open_rows(project, RECENT_DAYS)][-SHOW:]
+    for r in rows().values():
+        if mine_too(r, project, session) and r.get("by") == "earlier" and r.get("shown") is False:
+            write({**r, "shown": True})
+            print(f"Tito already answered your question [{r['id']}] in other words on {iso(r.get('earlier_at') or 0)[:10]}, so it did not go to them again. Yours: {r['question'][-300:]} "
+                  f"Then: {r.get('earlier_question', '')} Answer: {r.get('note', '')} Go by it. If yours is really another question, ask it in words that say what is different.")
+    if cards:
+        print("Your questions that are cards on Tito's page now. If the message you were just given answers one, close it, so the card goes too: "
+              f"python3 {me} answer ID --by tito --note 'their words'")
+        for r in cards[-SHOW:]:
+            print(f"- [{r['id']}] ({iso(r['at'])}) {r['question'][-300:]}")
+    mine = [r for r in open_rows(None, RECENT_DAYS) if mine_too(r, project, session)][-SHOW:]
     if not mine:
         return
     root = records_root(project)
@@ -598,6 +821,8 @@ def on_prompt(call: dict) -> None:
     for r in mine:
         m = record_answer(r.get("question", ""), root)
         hint = f" The record may answer it ({m['source']}): {m['text'][:240]}" if m else ""
+        if was := close_one(r):
+            hint += f" Tito answered one much like it on {iso(was['answered_at'])[:10]}: {was.get('question', '')[-200:]} Answer: {was['note'][:200]}"
         print(f"- [{r['id']}] ({iso(r['at'])}) {r['question']}{hint}")
     print("If the message you were just given answers one, or the record does (docs/decisions, docs/standing-facts.json, the repo), act on it and run: "
           f"python3 {me} answer ID --by self|tito|record. If nothing clear answers it, run: python3 {me} card ID --option 'first answer' --option 'second answer' --default 'first answer' "
@@ -610,8 +835,21 @@ def cmd_answer(a) -> int:
     if not r:
         print("unknown id", file=sys.stderr)
         return 1
-    write({**r, "state": "answered", "answered_at": now(), "by": a.by, "note": (a.note or "")[:300]})
+    write({**r, "state": "answered", "answered_at": now(), "by": a.by, "note": (a.note or "")[:300], **(agreed_by(a.note or "") if a.by == "tito" else {})})
     archive(a.id)
+    return 0
+
+
+def cmd_agreed_row(a) -> int:
+    """Say which row an agreement became ('none' with --why when it needs none): the nightly check stops listing it."""
+    r = rows().get(a.id)
+    if not r or not r.get("agreed"):
+        print("no agreement with that id", file=sys.stderr)
+        return 1
+    if a.row == "none" and not (a.why or "").strip():
+        print("none needs --why: what makes a row unnecessary", file=sys.stderr)
+        return 1
+    write({"id": a.id, "agreed_row": a.row if a.row != "none" else f"none: {a.why.strip()[:200]}"})
     return 0
 
 
@@ -627,6 +865,10 @@ def cmd_card(a) -> int:
     if only_asks_approval(r.get("question", "")):
         close_as_approval(r)
         print("no card: the pull request's approval card is the ask")
+        return 0
+    if fact := standing_yes(r.get("question", ""), records_root(r.get("project"))):
+        write({**r, "state": "answered", "answered_at": now(), "by": "record", "note": f"standing fact {fact['id']}"})
+        print("no card: " + said_yes(fact))
         return 0
     if a.option:
         r = {**r, "options": [o.strip()[:90] for o in a.option if o.strip()][:5]}
@@ -659,20 +901,25 @@ def cmd_sweep(a) -> int:
     by_record = take_record_answers(None, root)
     n = 0
     retired = retire_closed_prs()
-    alone = len(settle_chat_asks())
+    alone, again = len(settle_chat_asks()), 0
     for r in open_rows():
         if only_asks_approval(r.get("question", "")):
             close_as_approval(r)
+        elif fact := standing_yes(r.get("question", ""), root):
+            write({**r, "state": "answered", "answered_at": now(), "by": "record", "note": f"standing fact {fact['id']}", "shown": False})
         elif now() - r["at"] >= a.hours * 3600:
             m = record_answer(r.get("question", ""), root)
             if m:
                 r = {**r, "record_hint": {"source": m["source"], "text": m["text"]}}
+            if reuse(r):
+                again += 1
+                continue
             if settle(r):
                 alone += 1
                 continue
             card(r, f"Still open after {a.hours:g} hours; asked in a chat Tito does not read.")
             n += 1
-    print(json.dumps({"carded": n, "answered": len(closed), "by_record": len(by_record), "defaults_taken": len(defaults), "retired": len(retired), "answered_alone": alone}))
+    print(json.dumps({"carded": n, "answered": len(closed), "by_record": len(by_record), "defaults_taken": len(defaults), "retired": len(retired), "answered_alone": alone, "answered_before": again}))
     return 0
 
 
@@ -680,6 +927,10 @@ def cmd_list(a) -> int:
     if a.auto:
         for r in sorted((r for r in rows().values() if r.get("auto")), key=lambda r: r.get("answered_at", 0)):
             print(f"{r['id']} {iso(r['answered_at'])} {r.get('question', '')}\n    answer: {r.get('note', '')}  rule: {r['auto']}")
+        return 0
+    if a.agreed:
+        for r in sorted((r for r in rows().values() if r.get("agreed")), key=lambda r: r["agreed"].get("at", 0)):
+            print(f"{r['id']} {iso(r['agreed'].get('at', 0))} row: {r.get('agreed_row') or '-'}  {r.get('question', '')[:100]}  yes: {r['agreed'].get('words', '')}")
         return 0
     for r in (sorted(rows().values(), key=lambda r: r.get("at", 0)) if a.all else open_rows()):
         print(f"{r['id']} {r.get('state'):9} {iso(r.get('at', 0))} {r.get('question', '')[:110]}")
@@ -695,11 +946,12 @@ def main(argv=None) -> int:
     p = sub.add_parser("routine"); p.add_argument("text", nargs="+")
     p = sub.add_parser("lookup"); p.add_argument("text", nargs="+")
     p = sub.add_parser("sweep"); p.add_argument("--hours", type=float, default=6)
-    p = sub.add_parser("list"); p.add_argument("--all", action="store_true"); p.add_argument("--auto", action="store_true")
+    p = sub.add_parser("list"); p.add_argument("--all", action="store_true"); p.add_argument("--auto", action="store_true"); p.add_argument("--agreed", action="store_true")
+    p = sub.add_parser("agreed-row"); p.add_argument("id"); p.add_argument("row"); p.add_argument("--why")
     a = ap.parse_args(argv)
     if a.cmd:
         return {"answer": cmd_answer, "card": cmd_card, "lookup": cmd_lookup, "sweep": cmd_sweep, "list": cmd_list,
-                "routine": cmd_routine}[a.cmd](a)
+                "routine": cmd_routine, "agreed-row": cmd_agreed_row}[a.cmd](a)
     try:   # hook mode: never block, never raise
         call = json.loads(sys.stdin.read() or "{}")
         event = call.get("hook_event_name")
