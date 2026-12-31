@@ -25,5 +25,17 @@ window.TNK_ATTRIBUTION = window.TNK_ATTRIBUTION || {
     "B0DSXVL84P": "https://www.amazon.com/dp/B0DSXVL84P?maas=maas_adg_7F639E3921493D6EB0C38FDB119CF30F_afap_abs&ref_=aa_maas&tag=maas",
     "B0DT1N3FFG": "https://www.amazon.com/dp/B0DT1N3FFG?maas=maas_adg_62F3B3596E07E58EBA8379A09CD719AF_afap_abs&ref_=aa_maas&tag=maas",
     "B0GCVN3YJW": "https://www.amazon.com/dp/B0GCVN3YJW?maas=maas_adg_CA209E6D700EBE0B7AD2D9F835E49191_afap_abs&ref_=aa_maas&tag=maas"
+  },
+  "cmp-04": {
+    "B0DSXVL84P": "https://www.amazon.com/dp/B0DSXVL84P?maas=maas_adg_C50FBB30E794224906D5D6ED46F7DB6F_afap_abs&ref_=aa_maas&tag=maas",
+    "B0DT1N3FFG": "https://www.amazon.com/dp/B0DT1N3FFG?maas=maas_adg_9008834F9F642C853CF857AB788207BF_afap_abs&ref_=aa_maas&tag=maas",
+    "B0GCTHKNBR": "https://www.amazon.com/dp/B0GCTHKNBR?maas=maas_adg_4DBEB3C176E115ACBD2C02DEF5E57EC0_afap_abs&ref_=aa_maas&tag=maas",
+    "B0GCVN3YJW": "https://www.amazon.com/dp/B0GCVN3YJW?maas=maas_adg_5C64BA5C9CCD510A6B3029C2565397C1_afap_abs&ref_=aa_maas&tag=maas"
+  },
+  "cmp-05": {
+    "B0DSXVL84P": "https://www.amazon.com/dp/B0DSXVL84P?maas=maas_adg_5BC52D9B298AC201AC865FB215E4234F_afap_abs&ref_=aa_maas&tag=maas",
+    "B0DT1N3FFG": "https://www.amazon.com/dp/B0DT1N3FFG?maas=maas_adg_423908821B48E8E2241C9AA24454C4B0_afap_abs&ref_=aa_maas&tag=maas",
+    "B0GCTHKNBR": "https://www.amazon.com/dp/B0GCTHKNBR?maas=maas_adg_AB58572956D4386E789D1D7B75497C6F_afap_abs&ref_=aa_maas&tag=maas",
+    "B0GCVN3YJW": "https://www.amazon.com/dp/B0GCVN3YJW?maas=maas_adg_279E13AFE1469CDD79C8AC50B016DCF4_afap_abs&ref_=aa_maas&tag=maas"
   }
 };
